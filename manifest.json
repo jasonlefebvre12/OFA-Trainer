@@ -1,0 +1,26 @@
+{
+  "id": "./index.html",
+  "name": "WorkSafeBC OFA & Mine Rescue Trainer",
+  "short_name": "OFA Trainer",
+  "description": "Phone-friendly WorkSafeBC OFA & Mine Rescue practical scenario simulation with SDS, mine gases, and Hard Mode dynamic vitals.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="WorkSafeBC OFA & Mine Rescue Practical Scenario Trainer" />
+  <title>OFA &amp; Mine Rescue Trainer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ==================== MAIN MENU SCREEN ==================== -->
+  <div id="setupScreen" class="screen active">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-badge">OFA / MR</span>
+        <div>
+          <h1>Mine Rescue First Aid Trainer</h1>
+          <p class="subtitle">WorkSafeBC OFA &amp; Practical Scenario Simulator</p>
+        </div>
+      </div>
+      <button id="menuFullscreenBtn" class="icon-btn" type="button" title="Toggle Full Screen" aria-label="Toggle Full Screen">&#x26F6;</button>
+    </header>
+
+    <main class="setup-container">
+      <!-- Resume Banner (hidden unless saved session exists) -->
+      <div id="resumeBanner" class="card resume-card hidden">
+        <div class="resume-info">
+          <div class="resume-title">Active Session Saved</div>
+          <div id="resumeDesc" class="resume-sub"></div>
+        </div>
+        <div class="resume-actions">
+          <button id="resumeBtn" class="btn btn-primary btn-sm" type="button">Resume</button>
+          <button id="discardSaveBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+      </div>
+
+      <!-- Scenario Selection -->
+      <section class="card">
+        <div class="field-header">
+          <label for="scenarioSelect" class="field-label">Scenario</label>
+          <button id="randomScenarioBtn" class="btn btn-ghost btn-xs" type="button">&#x1F3B2; Random</button>
+        </div>
+        <select id="scenarioSelect" class="select-input"></select>
+      </section>
+
+      <!-- Starting Position Override -->
+      <section class="card">
+        <label for="startPositionSelect" class="field-label">Starting Position</label>
+        <select id="startPositionSelect" class="select-input">
+          <option value="default">Scenario Default</option>
+          <option value="supine">Supine</option>
+          <option value="prone">Prone</option>
+          <option value="seated">Seated</option>
+          <option value="side">Side-Lying</option>
+        </select>
+        <div id="positionDescBox" class="info-box"></div>
+      </section>
+
+      <!-- Difficulty & Hints -->
+      <section class="card">
+        <label class="field-label">Difficulty Mode</label>
+        <div class="segmented" id="difficultyGroup" role="radiogroup" aria-label="Difficulty Mode">
+          <button type="button" class="seg-btn" data-diff="easy">Easy</button>
+          <button type="button" class="seg-btn active" data-diff="medium">Medium</button>
+          <button type="button" class="seg-btn" data-diff="hard">Hard</button>
+        </div>
+        <p id="difficultyDesc" class="helper-text"></p>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title">Next-Step Hints</div>
+            <div class="toggle-sub">Show clickable suggested actions during the call</div>
+          </div>
+          <button id="hintsToggleBtn" type="button" class="switch" role="switch" aria-checked="false">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Live Scenario Preview -->
+      <section class="card preview-card">
+        <div class="preview-header">
+          <span class="preview-kicker">Incoming Dispatch Preview</span>
+          <span id="previewPositionBadge" class="pill pill-slate"></span>
+        </div>
+        <h2 id="previewTitle" class="preview-title"></h2>
+        <p id="previewDispatch" class="preview-text"></p>
+      </section>
+
+      <!-- Start CTA -->
+      <div class="start-actions">
+        <button id="startScenarioBtn" class="btn btn-primary btn-lg btn-block" type="button">Start Scenario</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== ACTIVE SCENARIO SCREEN ==================== -->
+  <div id="gameScreen" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="backToMenuBtn" class="btn btn-ghost btn-xs" type="button">&larr; Menu</button>
+        <div id="activeScenarioTitle" class="game-title"></div>
+        <div class="header-right-btns">
+          <button id="openRefBtn" class="btn btn-ghost btn-xs" type="button" title="Mine Gases &amp; SDS Reference">Ref</button>
+          <button id="gameFullscreenBtn" class="icon-btn icon-btn-sm" type="button" title="Toggle Full Screen" aria-label="Toggle Full Screen">&#x26F6;</button>
+          <button id="endScenarioBtn" class="btn btn-danger btn-xs" type="button">Debrief</button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry & Status Strip -->
+      <div class="status-strip">
+        <span id="pillPulseOx" class="pill pill-slate">SpO2: -- | HR: --</span>
+        <span id="pillO2" class="pill pill-slate">O2: Off</span>
+        <span id="pillTeam" class="pill pill-blue">Team: 3</span>
+        <span id="pillVitals" class="pill pill-slate">Vitals: Due</span>
+        <span id="pillAirwayAlert" class="pill pill-alert hidden">AIRWAY</span>
+      </div>
+
+      <!-- Collapsible Position / Access / PPE Bar -->
+      <div class="access-bar">
+        <div class="access-row">
+          <span><strong>Pos:</strong> <span id="statusPosition">Supine</span></span>
+          <span><strong>C-Spine:</strong> <span id="statusCSpine">Unheld</span></span>
+          <span><strong>Transport:</strong> <span id="statusTransport">Pending</span></span>
+        </div>
+        <div class="access-row access-row-sub">
+          <span><strong>PPE:</strong> <span id="statusPPE">None</span></span>
+          <span><strong>Diff:</strong> <span id="statusDiff">Medium</span></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Clinical Observation & Dialogue Log -->
+    <main id="chatLog" class="chat-log" aria-live="polite"></main>
+
+    <!-- Optional Next-Step Hints Bar -->
+    <div id="hintsBar" class="hints-bar hidden"></div>
+
+    <!-- Command Input & Autocomplete -->
+    <footer class="command-footer">
+      <div id="autocompleteList" class="autocomplete-list hidden" role="listbox"></div>
+      <div class="command-bar">
+        <button id="openDrawerBtn" class="btn btn-secondary drawer-trigger" type="button" title="Open Actions Drawer" aria-label="Open Actions Drawer">&#x2630;</button>
+        <input
+          id="commandInput"
+          type="text"
+          class="command-input"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Type action (dont, check p, ask, give, administer, support, inspect...)"
+        />
+        <button id="sendCommandBtn" class="btn btn-primary send-btn" type="button">Go</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 10-CATEGORY ACTIONS DRAWER ==================== -->
+  <div id="actionsDrawer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Actions Menu">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <h3>Clinical Actions</h3>
+        <button id="closeDrawerBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="drawer-search-wrap">
+        <input id="drawerFilterInput" type="text" class="command-input" placeholder="Filter commands (e.g. oral airway, gas, sds, tourniquet)..." />
+      </div>
+      <div id="drawerContent" class="drawer-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MINE GASES & SDS REFERENCE MODAL ==================== -->
+  <div id="refModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mine Gases and SDS Reference">
+    <div class="modal-card">
+      <div class="drawer-header">
+        <h3>Mine Gases &amp; SDS Reference</h3>
+        <button id="closeRefBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="ref-tabs">
+        <button id="tabSdsBtn" class="ref-tab active" type="button">Scene SDS</button>
+        <button id="tabGasesBtn" class="ref-tab" type="button">Mine Gases</button>
+      </div>
+      <div id="refModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== DEBRIEF MODAL ==================== -->
+  <div id="debriefModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Scenario Debrief">
+    <div class="modal-card modal-card-lg">
+      <div class="drawer-header">
+        <h3>Scenario Debrief</h3>
+        <button id="closeDebriefBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="debriefBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="retryScenarioBtn" class="btn btn-secondary" type="button">Retry Scenario</button>
+        <button id="debriefMenuBtn" class="btn btn-primary" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notice (e.g. Fullscreen iOS tip) -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Modular Scripts (strict load order) -->
+  <script src="./scenarios.js"></script>
+  <script src="./commands.js"></script>
+  <script src="./engine.js"></script>
+</body>
+</html>
