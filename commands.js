@@ -315,6 +315,21 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "reassess_abcs",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Reassess ABCs (Airway, Breathing, Circulation)",
+    "aliases": [
+      "abc",
+      "abcs",
+      "reassess abc",
+      "reassess abcs",
+      "big move",
+      "check abc",
+      "airway breathing circulation"
+    ]
+  },
+  {
     "id": "clear_airway",
     "cat": "Airway & Breathing",
     "minLevel": 1,

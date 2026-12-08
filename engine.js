@@ -215,6 +215,12 @@
         cSpinePassedOff: false,
         cSpineBroken: false,
         stage1Done: false,
+        bigMoveOccurred: false,
+        abcDueAfterMove: false,
+        abcReassessedAfterMove: false,
+        postMoveA: false,
+        postMoveB: false,
+        postMoveC: false,
         collarApplied: false,
         airwayOpened: false,
         airwayChecked: false,
@@ -362,20 +368,6 @@
     tp.textContent = "Team: " + (state.teamCount >= 6 ? "6+" : state.teamCount);
     tp.className = "pill " + (state.teamCount >= 6 ? "pill-green" : "pill-blue");
 
-    // Vitals Due Pill
-    const vp = $("pillVitals");
-    const turnsSince = state.turn - state.lastVitalsTurn;
-    if (!f.vitalsChecked) {
-      vp.textContent = "Vitals: Due";
-      vp.className = "pill pill-amber";
-    } else if (turnsSince >= 5) {
-      vp.textContent = "Vitals: Reassess";
-      vp.className = "pill pill-amber";
-    } else {
-      vp.textContent = "Vitals: OK";
-      vp.className = "pill pill-green";
-    }
-
     // Airway Alert Pill
     const ap = $("pillAirwayAlert");
     if (state.vomitingActive) ap.classList.remove("hidden");
@@ -450,6 +442,7 @@
         else if (!f.directPressureDone) suggestions.push("direct_pressure");
         else suggestions.push("kit_tq_apply");
       }
+      if (f.abcDueAfterMove) suggestions.push("reassess_abcs");
       if (!f.breathingChecked) suggestions.push("check_breathing");
       if (!state.pulseOxAttached) suggestions.push("kit_pulse_ox_apply");
       if (!f.vitalsChecked) suggestions.push("check_vitals");
@@ -665,6 +658,23 @@
     }
   }
 
+  function markBigMove() {
+    const f = state.flags;
+    f.bigMoveOccurred = true;
+    f.abcDueAfterMove = true;
+    f.postMoveA = false;
+    f.postMoveB = false;
+    f.postMoveC = false;
+  }
+
+  function checkPostMoveABCComplete() {
+    const f = state.flags;
+    if (f.abcDueAfterMove && f.postMoveA && f.postMoveB && f.postMoveC) {
+      f.abcDueAfterMove = false;
+      f.abcReassessedAfterMove = true;
+    }
+  }
+
   // ==================== CLINICAL ACTION EXECUTION ====================
   function executeCommand(cmd) {
     if (!state || !cmd) return;
@@ -786,6 +796,7 @@
         }
         state.position = "side";
         f.stage1Done = true;
+        markBigMove();
         if (state.vomitingActive) {
           state.turnedSideForVomit = true;
           addMessage("Observation", "Turning the patient onto their side allows emesis to drain outward. Now suction (Kit) or clear the airway.", "observation");
@@ -797,17 +808,20 @@
           addMessage("Observation", "From prone with spinal precautions, roll to Side first before rolling Supine (2-stage roll).", "observation");
         } else {
           state.position = "supine";
+          markBigMove();
           addMessage("Observation", "Patient is now lying supine" + (f.cSpineHeld ? " with inline C-spine control maintained." : "."), "observation");
         }
         break;
       case "move_prone":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
         state.position = "prone";
+        markBigMove();
         addMessage("Observation", "Patient is positioned prone (face-down). Note: anterior airway and chest access are restricted while prone.", "observation");
         break;
       case "move_recovery":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
         state.position = "side";
+        markBigMove();
         if (state.vomitingActive) {
           state.turnedSideForVomit = true;
           addMessage("Observation", "Patient rolled into recovery position (side-lying)" + (f.cSpineHeld ? " with C-spine control" : "") + ". Emesis drains outward — suction or clear the airway now.", "observation");
@@ -827,6 +841,7 @@
         break;
       case "check_airway":
         f.airwayChecked = true;
+        if (f.abcDueAfterMove) { f.postMoveA = true; checkPostMoveABCComplete(); }
         if (state.position === "prone") {
           addMessage("Observation", "Cannot visually inspect inside the mouth while patient is prone. Roll supine first.", "observation");
         } else if (state.vomitingActive) {
@@ -837,10 +852,33 @@
         break;
       case "check_breathing":
         f.breathingChecked = true;
+        if (f.abcDueAfterMove) { f.postMoveB = true; checkPostMoveABCComplete(); }
         if (sc.isCardiacArrest) {
           addMessage("Observation", "No normal breathing detected — only an isolated agonal gasp. Start CPR and apply AED immediately!", "emergency", true);
         } else {
           addMessage("Observation", "Breathing rate: " + state.liveVitals.rr + "/min. " + sc.inspectZones.chest, "observation");
+        }
+        break;
+      case "reassess_abcs":
+        f.airwayChecked = true;
+        f.breathingChecked = true;
+        f.pulseChecked = true;
+        if (f.abcDueAfterMove) {
+          f.abcDueAfterMove = false;
+          f.abcReassessedAfterMove = true;
+        }
+        if (sc.isCardiacArrest) {
+          addMessage("Observation", "Post-move ABC Reassessment: Airway open, NO normal breathing, NO carotid pulse — continue CPR & AED immediately!", "emergency", true);
+        } else {
+          addMessage("Observation",
+            "ABC Reassessment" + (f.bigMoveOccurred ? " (post-move)" : "") + ":
+" +
+            "• Airway: " + (state.vomitingActive ? "OBSTRUCTED (emesis/gurgling!)" : "Patent" + (f.opaInserted ? " (OPA seated)" : "")) + "
+" +
+            "• Breathing: " + state.liveVitals.rr + " /min
+" +
+            "• Circulation: Pulse " + state.liveVitals.hr + " bpm, skin " + state.liveVitals.skin.toLowerCase() + (sc.bleedType !== "none" ? (f.bleedControlled ? " (bleeding controlled)" : " (ACTIVE BLEEDING!)") : ""),
+            "observation");
         }
         break;
       case "clear_airway":
@@ -889,6 +927,7 @@
       // 6. Physical Assessment & Vitals
       case "check_pulse":
         f.pulseChecked = true;
+        if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
         addMessage("Observation", sc.isCardiacArrest
           ? "Carotid pulse: ABSENT (0 bpm). Radial pulses (RH & LH): ABSENT."
           : "Pulse check — Rate: " + state.liveVitals.hr + " bpm. Radial pulses (RH & LH) checked; skin is " + state.liveVitals.skin.toLowerCase() + ".", "observation");
@@ -1046,6 +1085,7 @@
         break;
       case "package_patient":
         f.packaged = true;
+        markBigMove();
         addMessage("Team", "Patient packaged securely onto spine board / scoop stretcher with straps and head blocks ready for transport.", "team");
         break;
       case "handover_ems":
@@ -1467,7 +1507,10 @@
     gradeItem("LOC (AVPU / Sternum Rub) checked", f.locChecked || f.sternumRubDone, 6, "Assess Level of Consciousness immediately on patient contact.");
     gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked, 8, "Always check airway patency and breathing quality.");
     gradeItem("Rapid Body Search (RBS) performed", f.rbsDone, 8, "Perform a Rapid Body Search to rule out hidden deadly bleeding.");
-    gradeItem("Full Vital Signs obtained", f.vitalsChecked, 8, "Obtain a baseline set of full vital signs (HR, RR, BP, skin, pupils).");
+    gradeItem("Full Vital Signs obtained (while awaiting EMS)", f.vitalsChecked, 8, "Obtain a baseline set of full vital signs (HR, RR, BP, skin, pupils) while awaiting the ambulance.");
+    if (f.bigMoveOccurred) {
+      gradeItem("Reassessed ABCs after major patient move / packaging", f.abcReassessedAfterMove && !f.abcDueAfterMove, 10, "Always reassess ABCs (Airway, Breathing, Circulation) after any big patient move (log roll, supine roll, recovery position, or spinal packaging).");
+    }
     gradeItem("Blanket applied for warmth / shock", f.blanketApplied, 5, "Keep trauma and shock patients warm using an Emergency or Wool Blanket from the Kit.");
 
     if (sc.cSpineRequired) {

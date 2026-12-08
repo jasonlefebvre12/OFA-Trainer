@@ -22,3 +22,6 @@
 - [x] 4-tier LOC pain reactions, position-locked Inspect, claustrophobic NRB-to-NC switching
 - [x] Hard Mode Dynamic Vitals (trend arrows) + Random Vomiting Airway Emergency
 - [x] Easy / Medium / Hard Debrief grading with MOI C-Spine Determination
+
+- [x] Removed top `Vitals: Due` pill (vitals checked while awaiting ambulance)
+- [x] **Post-Move ABC Reassessment:** Tracks `Reassess ABCs (Airway, Breathing, Circulation)` after any big move or packaging, graded in Debrief
