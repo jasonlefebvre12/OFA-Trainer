@@ -24,7 +24,7 @@
     hard: "Hard: Strict grading plus live deteriorating vitals (with Pulse Ox trend arrows) and random vomiting / airway emergencies."
   };
 
-  const GROUP_PREFIXES = ["dont", "check p", "ask", "give", "administer", "support", "inspect", "move", "pass"];
+  const GROUP_PREFIXES = ["dont", "check p", "ask", "give", "set flow", "support", "inspect", "move", "pass"];
 
   let state = null;
   let selectedDiff = "medium";
@@ -871,12 +871,9 @@
           addMessage("Observation", "Post-move ABC Reassessment: Airway open, NO normal breathing, NO carotid pulse — continue CPR & AED immediately!", "emergency", true);
         } else {
           addMessage("Observation",
-            "ABC Reassessment" + (f.bigMoveOccurred ? " (post-move)" : "") + ":
-" +
-            "• Airway: " + (state.vomitingActive ? "OBSTRUCTED (emesis/gurgling!)" : "Patent" + (f.opaInserted ? " (OPA seated)" : "")) + "
-" +
-            "• Breathing: " + state.liveVitals.rr + " /min
-" +
+            "ABC Reassessment" + (f.bigMoveOccurred ? " (post-move)" : "") + ":\n" +
+            "• Airway: " + (state.vomitingActive ? "OBSTRUCTED (emesis/gurgling!)" : "Patent" + (f.opaInserted ? " (OPA seated)" : "")) + "\n" +
+            "• Breathing: " + state.liveVitals.rr + " /min\n" +
             "• Circulation: Pulse " + state.liveVitals.hr + " bpm, skin " + state.liveVitals.skin.toLowerCase() + (sc.bleedType !== "none" ? (f.bleedControlled ? " (bleeding controlled)" : " (ACTIVE BLEEDING!)") : ""),
             "observation");
         }
@@ -984,6 +981,10 @@
       case "ask_explain_o2":
         f.o2Explained = true;
         addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.o2Explain, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        break;
+      case "admin_o2_0":
+        state.o2Flow = "Off";
+        addMessage("Observation", "Oxygen regulator flow set to Off (0 LPM).", "observation");
         break;
       case "admin_o2_3":
       case "admin_o2_6":

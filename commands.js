@@ -548,15 +548,31 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "admin_o2_0",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Set flow to Off (0 LPM)",
+    "aliases": [
+      "set flow",
+      "flow",
+      "o2 off",
+      "turn off oxygen",
+      "0 lpm",
+      "0lpm",
+      "oxygen off"
+    ]
+  },
+  {
     "id": "admin_o2_3",
     "cat": "Oxygen",
     "minLevel": 3,
-    "label": "Administer oxygen at 3 LPM",
+    "label": "Set flow to 3 LPM",
     "aliases": [
-      "administer",
-      "admin",
+      "set flow",
+      "flow",
       "o2",
       "oxygen",
+      "administer",
       "3 lpm",
       "3lpm"
     ]
@@ -565,12 +581,13 @@ window.COMMAND_CATALOG = [
     "id": "admin_o2_6",
     "cat": "Oxygen",
     "minLevel": 3,
-    "label": "Administer oxygen at 6 LPM",
+    "label": "Set flow to 6 LPM",
     "aliases": [
-      "administer",
-      "admin",
+      "set flow",
+      "flow",
       "o2",
       "oxygen",
+      "administer",
       "6 lpm",
       "6lpm"
     ]
@@ -579,12 +596,13 @@ window.COMMAND_CATALOG = [
     "id": "admin_o2_10",
     "cat": "Oxygen",
     "minLevel": 3,
-    "label": "Administer oxygen at 10 LPM",
+    "label": "Set flow to 10 LPM",
     "aliases": [
-      "administer",
-      "admin",
+      "set flow",
+      "flow",
       "o2",
       "oxygen",
+      "administer",
       "10 lpm",
       "10lpm"
     ]
@@ -593,12 +611,13 @@ window.COMMAND_CATALOG = [
     "id": "admin_o2_15",
     "cat": "Oxygen",
     "minLevel": 3,
-    "label": "Administer oxygen at 15 LPM",
+    "label": "Set flow to 15 LPM",
     "aliases": [
-      "administer",
-      "admin",
+      "set flow",
+      "flow",
       "o2",
       "oxygen",
+      "administer",
       "15 lpm",
       "15lpm",
       "high flow"
