@@ -283,20 +283,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "readjust_cspine_90",
-    "cat": "Positioning, C-Spine & Support",
-    "minLevel": 3,
-    "label": "Readjust C-spine grip (90\u00b0 turn)",
-    "aliases": [
-      "readjust",
-      "90 degree",
-      "90 turn",
-      "reposition hands",
-      "adjust grip",
-      "c-spine readjust"
-    ]
-  },
-  {
     "id": "support_limb",
     "cat": "Positioning, C-Spine & Support",
     "minLevel": 1,

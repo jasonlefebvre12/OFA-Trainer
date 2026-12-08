@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Clinical Engine, Kit Inventory, Search & UI Controller
+// WorkSafeBC OFA & Mine Rescue — Clinical Engine (Back-and-Forth C-Spine Handoff Build)
 (function () {
   "use strict";
 
@@ -222,11 +222,15 @@
         cSpineHeld: false,
         cSpinePassedOff: false,
         cSpineBroken: false,
+        cSpineHolder: "",
+        cSpineGrip: "",
+        selfGripSwitchError: false,
         stage1Done: false,
         teamSetupMove: false,
         moveGripHeld: false,
-        gripReadjustNeeded: false,
-        gripReadjusted: false,
+        trapSqueezeActive: false,
+        cSpineRollOccurred: false,
+        rolledWithoutTrapSqueeze: false,
         limbSupported: false,
         headSupported: false,
         teamJawThrust: false,
@@ -684,6 +688,43 @@
     f.postMoveC = false;
   }
 
+  function checkCSpineRoll(sc) {
+    const f = state.flags;
+    if (!sc.cSpineRequired) return;
+    f.cSpineRollOccurred = true;
+    if (!f.cSpineHeld) f.cSpineBroken = true;
+    if (!f.trapSqueezeActive) f.rolledWithoutTrapSqueeze = true;
+    // Reset trap squeeze after the 90-degree roll so the next roll requires re-applying it
+    f.trapSqueezeActive = false;
+  }
+
+  function handleCSpineHandoff(sc, newHolder, newGrip, successSender, successMsg, tagType) {
+    const f = state.flags;
+    // If someone is already holding C-spine and the SAME person tries to switch to a different grip
+    if (f.cSpineHeld && f.cSpineHolder === newHolder && f.cSpineGrip && f.cSpineGrip !== newGrip) {
+      if (sc.cSpineRequired) {
+        f.cSpineBroken = true;
+        f.selfGripSwitchError = true;
+      }
+      f.cSpineHolder = newHolder;
+      f.cSpineGrip = newGrip;
+      f.cSpinePassedOff = (newHolder === "team");
+      f.moveGripHeld = (newGrip === "trap" || newGrip === "sternum");
+      f.trapSqueezeActive = (newGrip === "trap");
+      const who = newHolder === "you" ? "You let go of C-spine" : "Your teammate lets go of C-spine";
+      addMessage("Observation", who + " to switch grips without a handoff — head and neck briefly lose stabilization.", "emergency", true);
+      return;
+    }
+
+    f.cSpineHeld = true;
+    f.cSpineHolder = newHolder;
+    f.cSpineGrip = newGrip;
+    f.cSpinePassedOff = (newHolder === "team");
+    if (newGrip === "trap" || newGrip === "sternum") f.moveGripHeld = true;
+    f.trapSqueezeActive = (newGrip === "trap");
+    addMessage(successSender, successMsg, tagType);
+  }
+
   function checkPostMoveABCComplete() {
     const f = state.flags;
     if (f.abcDueAfterMove && f.postMoveA && f.postMoveB && f.postMoveC) {
@@ -789,41 +830,22 @@
 
       // 4. Positioning, C-Spine & Support
       case "take_cspine":
-        f.cSpineHeld = true;
-        f.cSpinePassedOff = false;
-        addMessage("Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
+        handleCSpineHandoff(sc, "you", "cspine", "Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
         break;
       case "team_take_cspine":
-        f.cSpineHeld = true;
-        f.cSpinePassedOff = true;
-        addMessage("Team", "Teammate takes manual inline C-spine stabilization at the head. Your hands are free.", "team");
+        handleCSpineHandoff(sc, "team", "cspine", "Team", "Teammate takes manual inline C-spine stabilization at the head. Your hands are free.", "team");
         break;
       case "take_trap_squeeze":
-        f.cSpineHeld = true;
-        f.moveGripHeld = true;
-        addMessage("Observation", "You lock into a trap squeeze with forearms along the sides of the head and hands gripping the upper traps.", "observation");
+        handleCSpineHandoff(sc, "you", "trap", "Observation", "You lock into a trap squeeze with forearms along the sides of the head and hands gripping the upper traps.", "observation");
         break;
       case "team_trap_squeeze":
-        f.cSpineHeld = true;
-        f.cSpinePassedOff = true;
-        f.moveGripHeld = true;
-        addMessage("Team", "Teammate takes the trap squeeze at the head for the move. Your hands are free.", "team");
+        handleCSpineHandoff(sc, "team", "trap", "Team", "Teammate takes the trap squeeze at the head for the move. Your hands are free.", "team");
         break;
       case "take_sternum_spine":
-        f.cSpineHeld = true;
-        f.moveGripHeld = true;
-        addMessage("Observation", "You lock into a sternum-spine grip, sandwiching the head, chest, and upper back inline.", "observation");
+        handleCSpineHandoff(sc, "you", "sternum", "Observation", "You lock into a sternum-spine grip, sandwiching the head, chest, and upper back inline.", "observation");
         break;
       case "team_sternum_spine":
-        f.cSpineHeld = true;
-        f.cSpinePassedOff = true;
-        f.moveGripHeld = true;
-        addMessage("Team", "Teammate takes the sternum-spine grip for the move. Your hands are free.", "team");
-        break;
-      case "readjust_cspine_90":
-        f.gripReadjustNeeded = false;
-        f.gripReadjusted = true;
-        addMessage("Observation", "Hands repositioned and C-spine grip readjusted cleanly after the 90° turn.", "observation");
+        handleCSpineHandoff(sc, "team", "sternum", "Team", "Teammate takes the sternum-spine grip for the move. Your hands are free.", "team");
         break;
       case "support_limb":
         f.limbSupported = true;
@@ -852,9 +874,7 @@
         } else {
           addMessage("Observation", "Patient positioned smoothly onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
         }
-        if (state.position === "prone" && sc.cSpineRequired) {
-          f.gripReadjustNeeded = true;
-        }
+        checkCSpineRoll(sc);
         state.position = "side";
         f.stage1Done = true;
         markBigMove();
@@ -868,6 +888,7 @@
         if (state.position === "prone" && sc.cSpineRequired && !f.stage1Done) {
           addMessage("Observation", "Patient is prone; unable to roll directly to supine in a single move.", "observation");
         } else {
+          checkCSpineRoll(sc);
           state.position = "supine";
           markBigMove();
           addMessage("Observation", "Patient is now lying supine" + (f.cSpineHeld ? " with inline C-spine control maintained." : "."), "observation");
@@ -875,12 +896,14 @@
         break;
       case "move_prone":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
+        checkCSpineRoll(sc);
         state.position = "prone";
         markBigMove();
         addMessage("Observation", "Patient is positioned prone (face-down). Note: anterior airway and chest access are restricted while prone.", "observation");
         break;
       case "move_recovery":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
+        checkCSpineRoll(sc);
         state.position = "side";
         markBigMove();
         if (state.vomitingActive) {
@@ -1758,7 +1781,10 @@
     gradeItem("Blanket applied for warmth / shock", f.blanketApplied, 5, "Keep trauma and shock patients warm using an Emergency or Wool Blanket from the Kit.");
 
     if (sc.cSpineRequired) {
-      gradeItem("C-Spine stabilization maintained (MOI indicated)", f.cSpineHeld && !f.cSpineBroken, 12, "MOI indicated spinal risk — hold manual inline C-spine before moving the patient.");
+      gradeItem("C-Spine stabilization maintained (MOI indicated)", f.cSpineHeld && !f.cSpineBroken, 12, f.selfGripSwitchError ? "C-spine was briefly lost when switching grips without handing off — always alternate back and forth between you and your team." : "MOI indicated spinal risk — hold manual inline C-spine before moving the patient.");
+      if (f.cSpineRollOccurred) {
+        gradeItem("Trap squeeze applied before roll", !f.rolledWithoutTrapSqueeze, 8, "On spinal rolls, lock in a trap squeeze (you or Team) before each roll.");
+      }
     }
     if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
       gradeItem("Severe hemorrhage / crush controlled with tourniquet", f.tourniquetApplied && f.bleedControlled, 12, "Arterial soak-through or severe crush injury requires prompt tourniquet application from the Kit.");
