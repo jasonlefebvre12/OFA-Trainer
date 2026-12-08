@@ -42,6 +42,14 @@
       .replace(/"/g, "&quot;");
   }
 
+  function getCommandLabel(cmd) {
+    if (!cmd) return "";
+    if (state && state.difficulty === "easy" && cmd.easyLabel) {
+      return cmd.easyLabel;
+    }
+    return cmd.label;
+  }
+
   function showToast(msg) {
     const t = $("toast");
     if (!t) return;
@@ -253,6 +261,8 @@
         askedPain: false,
         askedSample: false,
         askedNeuro: false,
+        fastChecked: false,
+        sevenRsChecked: false,
         o2Explained: false,
         transportDecision: "",
         packaged: false,
@@ -404,7 +414,7 @@
   // ==================== HINTS BAR ====================
   function findActionOrKit(id) {
     const cmd = (window.COMMAND_CATALOG || []).find((c) => c.id === id);
-    if (cmd) return { kind: "cmd", label: cmd.label, cmd };
+    if (cmd) return { kind: "cmd", label: getCommandLabel(cmd), cmd };
     for (const item of (window.KIT_ITEMS || [])) {
       for (const act of (item.actions || [])) {
         if (act.id === id) {
@@ -480,7 +490,7 @@
   function buildSearchPool() {
     const pool = [];
     (window.COMMAND_CATALOG || []).forEach((cmd) => {
-      pool.push({ kind: "cmd", label: cmd.label, cat: cmd.cat, aliases: cmd.aliases || [], cmd });
+      pool.push({ kind: "cmd", label: getCommandLabel(cmd), cat: cmd.cat, aliases: cmd.aliases || [], cmd });
     });
     (window.KIT_ITEMS || []).forEach((item) => {
       (item.actions || []).forEach((act) => {
@@ -686,7 +696,7 @@
     const sc = getActiveScenario();
     const f = state.flags;
 
-    addMessage("You", cmd.label, "user");
+    addMessage("You", getCommandLabel(cmd), "user");
 
     switch (cmd.id) {
       // 1. PPE
@@ -1084,13 +1094,90 @@
         f.askedOrientation = true;
         addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.orientation, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
         break;
-      case "ask_pain":
+      case "acr_ppqrrst":
         f.askedPain = true;
         addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.pain, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
         break;
-      case "ask_sample":
+      case "acr_samples":
         f.askedSample = true;
-        addMessage("Patient", sc.questions.sample, "patient");
+        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.sample, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        break;
+      case "acr_champ":
+        f.askedSample = true;
+        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.sample, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        break;
+      case "acr_herds":
+        f.askedSample = true;
+        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", "Medical history (HERDS): " + sc.questions.sample, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        break;
+      case "acr_aeiou_trips":
+        addMessage("Observation", "AEIOU-TRIPS review completed against scene findings, MOI, and history.", "observation");
+        break;
+      case "acr_dcap_bls":
+        addMessage("Observation", "DCAP-BLS trauma check: " + sc.rbsFindings, "observation");
+        break;
+      case "acr_7rs":
+        f.sevenRsChecked = true;
+        addMessage("Observation", "RRRRRRR medication check completed.", "observation");
+        break;
+      case "acr_sharp":
+        addMessage("Observation", "SHARP infection check: No localized pus, heat, or signs of prior infection observed.", "observation");
+        break;
+      case "acr_asa":
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unresponsive and unable to answer ASA screening questions.", "observation");
+        } else {
+          addMessage("Patient", sc.id === "s6_cardiac_chest"
+            ? "\"Not allergic to ASA, I'm over 19, no stroke history, no stomach ulcers or GI bleeds, and no asthma.\""
+            : "\"Not allergic, over 19, no stroke, no ulcers, no asthma.\"", "patient");
+        }
+        break;
+      case "acr_systems":
+        addMessage("Observation",
+          "Systems Review:\n" +
+          "• Neuro: " + sc.questions.neuro + "\n" +
+          "• Resp/Chest: " + sc.inspectZones.chest + "\n" +
+          "• Skin: " + state.liveVitals.skin,
+          "observation");
+        break;
+      case "acr_nexus": {
+        const unreliable = sc.locType !== "conscious";
+        addMessage("Observation",
+          "NEXUS / Canadian Spinal Rule check:\n" +
+          "• Reliable / Alert: " + (unreliable ? "No (decreased LOC)" : "Yes") + "\n" +
+          "• C-Spine / Neuro: " + sc.questions.neuro + "\n" +
+          "• MOI / Distracting Trauma: " + sc.moiClue,
+          "observation");
+        break;
+      }
+      case "acr_fast":
+        f.fastChecked = true;
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unresponsive; unable to perform full FAST commands.", "observation");
+        } else {
+          addMessage("Observation", "FAST check: Face symmetrical, no arm drift, speech clear.", "observation");
+        }
+        break;
+      case "acr_tics":
+        if (state.position === "prone") {
+          addMessage("Observation", "Anterior chest is not accessible while patient is prone.", "observation");
+        } else {
+          addMessage("Observation", "TICS chest check: " + sc.inspectZones.chest, "observation");
+        }
+        break;
+      case "acr_dirt":
+        if (state.position === "prone") {
+          addMessage("Observation", "Abdomen is not accessible while patient is prone.", "observation");
+        } else {
+          addMessage("Observation", "DIRT abdominal check: " + sc.inspectZones.abdomen, "observation");
+        }
+        break;
+      case "acr_cms":
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "CMS check: Circulation present; patient unresponsive to motor/sensory commands.", "observation");
+        } else {
+          addMessage("Observation", "CMS check: Distal circulation checked. " + sc.questions.neuro, "observation");
+        }
         break;
       case "ask_neuro":
         f.askedNeuro = true;
@@ -1386,6 +1473,39 @@
 
       const sec = document.createElement("div");
       sec.className = "drawer-cat";
+
+      if (catName === "Acronyms & Assessments") {
+        const expanded = tokens.length > 0;
+        const accBtn = document.createElement("button");
+        accBtn.type = "button";
+        accBtn.className = "drawer-accordion-btn";
+        accBtn.setAttribute("aria-expanded", String(expanded));
+        accBtn.innerHTML = '<span>Acronyms &amp; Assessments</span><span class="drawer-accordion-chevron">&#x25BE;</span>';
+
+        const body = document.createElement("div");
+        body.className = "drawer-accordion-body" + (expanded ? "" : " collapsed");
+
+        cmds.forEach((cmd) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "drawer-cmd-btn";
+          b.textContent = getCommandLabel(cmd);
+          b.addEventListener("click", () => executeCommand(cmd));
+          body.appendChild(b);
+        });
+
+        accBtn.addEventListener("click", () => {
+          const isOpen = accBtn.getAttribute("aria-expanded") === "true";
+          accBtn.setAttribute("aria-expanded", String(!isOpen));
+          body.classList.toggle("collapsed", isOpen);
+        });
+
+        sec.appendChild(accBtn);
+        sec.appendChild(body);
+        container.appendChild(sec);
+        return;
+      }
+
       const h = document.createElement("h4");
       h.className = "drawer-cat-title";
       h.textContent = catName;
@@ -1397,7 +1517,7 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "drawer-cmd-btn";
-        b.textContent = cmd.label;
+        b.textContent = getCommandLabel(cmd);
         b.addEventListener("click", () => executeCommand(cmd));
         grid.appendChild(b);
       });
@@ -1555,7 +1675,11 @@
     gradeItem("MERP / ambulance & backup requested", f.merpCalled, 6, "Activate MERP early for backup, AED, and ambulance.");
     gradeItem("LOC (AVPU / Sternum Rub) checked", f.locChecked || f.sternumRubDone, 6, "Assess Level of Consciousness immediately on patient contact.");
     gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked, 8, "Always check airway patency and breathing quality.");
-    gradeItem("Rapid Body Search (RBS) performed", f.rbsDone, 8, "Perform a Rapid Body Search to rule out hidden deadly bleeding.");
+    if (sc.id === "s6_cardiac_chest") {
+      gradeItem("Chest pain assessment (PPQRRST / RBS)", f.askedPain || f.rbsDone, 8, "On chest pain calls, perform a PPQRRST pain assessment (part of SAMPLES) in place of a trauma RBS.");
+    } else {
+      gradeItem("Rapid Body Search (RBS) performed", f.rbsDone, 8, "Perform a Rapid Body Search to rule out hidden deadly bleeding.");
+    }
     gradeItem("Full Vital Signs obtained (while awaiting EMS)", f.vitalsChecked, 8, "Obtain a baseline set of full vital signs (HR, RR, BP, skin, pupils) while awaiting the ambulance.");
     if (f.bigMoveOccurred) {
       gradeItem("Reassessed ABCs after major patient move / packaging", f.abcReassessedAfterMove && !f.abcDueAfterMove, 10, "Always reassess ABCs (Airway, Breathing, Circulation) after any big patient move (log roll, supine roll, recovery position, or spinal packaging).");

@@ -1,5 +1,6 @@
-// WorkSafeBC OFA & Mine Rescue — 10-Category Deduplicated Actions Catalog
+// WorkSafeBC OFA & Mine Rescue — Deduplicated Actions Catalog
 // Supplies & equipment live in kit.js (zero duplicates).
+// Acronyms & Assessments show bracketed hints on Easy and clean titles on Medium/Hard.
 
 window.COMMAND_CATEGORIES = [
   "PPE",
@@ -11,6 +12,7 @@ window.COMMAND_CATEGORIES = [
   "Oxygen",
   "Bleeding & Trauma",
   "Patient Questions",
+  "Acronyms & Assessments",
   "Transport & Packaging"
 ];
 
@@ -767,35 +769,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "ask_pain",
-    "cat": "Patient Questions",
-    "minLevel": 1,
-    "label": "Ask about pain (location, quality, 1-10 / OPQRST)",
-    "aliases": [
-      "ask",
-      "pain",
-      "opqrst",
-      "hurt",
-      "scale",
-      "1-10"
-    ]
-  },
-  {
-    "id": "ask_sample",
-    "cat": "Patient Questions",
-    "minLevel": 1,
-    "label": "Ask SAMPLE history (allergies, meds, past history, last meal)",
-    "aliases": [
-      "ask",
-      "sample",
-      "allergies",
-      "medications",
-      "history",
-      "last meal",
-      "events"
-    ]
-  },
-  {
     "id": "ask_neuro",
     "cat": "Patient Questions",
     "minLevel": 1,
@@ -808,6 +781,254 @@ window.COMMAND_CATALOG = [
       "tingling",
       "cms",
       "neuro"
+    ]
+  },
+  {
+    "id": "acr_ppqrrst",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "PPQRRST",
+    "easyLabel": "PPQRRST (Position, Provoke, Quality, Radiate, Relief, Severity, Timing)",
+    "aliases": [
+      "ppqrrst",
+      "opqrst",
+      "pain",
+      "chest pain",
+      "ask pain",
+      "position",
+      "provoke",
+      "radiate",
+      "relief",
+      "severity",
+      "timing"
+    ]
+  },
+  {
+    "id": "acr_samples",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "SAMPLES",
+    "easyLabel": "SAMPLES (Symptoms, Allergies, Medications, Past/Present Hx, Last Oral Intake, Events, Systems Review)",
+    "aliases": [
+      "sample",
+      "samples",
+      "allergies",
+      "medications",
+      "history",
+      "last oral intake",
+      "events",
+      "systems review"
+    ]
+  },
+  {
+    "id": "acr_champ",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "CHAMP",
+    "easyLabel": "CHAMP (Chief Complaint, History, Allergies, Medications, Past/Present Hx)",
+    "aliases": [
+      "champ",
+      "chief complaint",
+      "history",
+      "allergies",
+      "medications"
+    ]
+  },
+  {
+    "id": "acr_herds",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "HERDS",
+    "easyLabel": "HERDS (Heart Problems, Epilepsy, Respiratory Problems, Diabetes, Strokes/Surgeries)",
+    "aliases": [
+      "herds",
+      "heart",
+      "epilepsy",
+      "respiratory",
+      "diabetes",
+      "strokes",
+      "surgeries",
+      "medical history"
+    ]
+  },
+  {
+    "id": "acr_aeiou_trips",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 2,
+    "label": "AEIOU-TRIPS",
+    "easyLabel": "AEIOU-TRIPS (Alcohol, Epilepsy, Insulin, Overdose, Uremia / Trauma, Respirations, Infections, Poisoning, Stroke)",
+    "aliases": [
+      "aeiou",
+      "trips",
+      "aeiou trips",
+      "aeiou-trips",
+      "altered loc",
+      "unconscious causes",
+      "overdose",
+      "insulin",
+      "uremia"
+    ]
+  },
+  {
+    "id": "acr_dcap_bls",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "DCAP-BLS",
+    "easyLabel": "DCAP-BLS (Deformities, Contusion, Abrasions, Penetrations, Burns, Lacerations, Swelling)",
+    "aliases": [
+      "dcap",
+      "dcap bls",
+      "dcap-bls",
+      "dcap btls",
+      "deformities",
+      "contusion",
+      "abrasions",
+      "penetrations",
+      "lacerations"
+    ]
+  },
+  {
+    "id": "acr_7rs",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "RRRRRRR",
+    "easyLabel": "RRRRRRR (Right medication, person, dose, route, time, to refuse, documentation)",
+    "aliases": [
+      "rrrrrrr",
+      "7 rs",
+      "7rs",
+      "7 rights",
+      "seven rights",
+      "medication check",
+      "right person",
+      "right to refuse",
+      "right dose"
+    ]
+  },
+  {
+    "id": "acr_sharp",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "SHARP",
+    "easyLabel": "SHARP (Swollen, Heat, Aches, Redness, Pus)",
+    "aliases": [
+      "sharp",
+      "infection",
+      "swollen",
+      "heat",
+      "aches",
+      "redness",
+      "pus"
+    ]
+  },
+  {
+    "id": "acr_asa",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 2,
+    "label": "ASA Questions",
+    "easyLabel": "ASA Questions (Not allergic, Over 19, Stroke, GI/bleeding ulcer, Asthma)",
+    "aliases": [
+      "asa",
+      "asa questions",
+      "aspirin",
+      "chest pain meds",
+      "ulcer",
+      "asthma",
+      "over 19"
+    ]
+  },
+  {
+    "id": "acr_systems",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 2,
+    "label": "SYSTEMS",
+    "easyLabel": "SYSTEMS (Neurological, Respiratory, Cardio Vascular, Digestive, GI/GU, Muscle/Skeletal, Skin)",
+    "aliases": [
+      "systems",
+      "systems review",
+      "neurological",
+      "cardiovascular",
+      "digestive",
+      "gi gu",
+      "musculoskeletal"
+    ]
+  },
+  {
+    "id": "acr_nexus",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 3,
+    "label": "NEXUS / Canadian Spinal Rule",
+    "easyLabel": "NEXUS / Canadian Spinal Rule (DLOC, Intoxication, Distracting Injuries, C-Spine Discomfort, Neuro Deficit, >65, Pre-existing, Multi-system)",
+    "aliases": [
+      "nexus",
+      "modified nexus",
+      "canadian spinal",
+      "spinal rule",
+      "c-spine clearance",
+      "clear c-spine",
+      "dloc",
+      "distracting"
+    ]
+  },
+  {
+    "id": "acr_fast",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "FAST",
+    "easyLabel": "FAST (Facial droop, Arm drift, Speech, Timing)",
+    "aliases": [
+      "fast",
+      "stroke",
+      "facial droop",
+      "arm drift",
+      "speech",
+      "timing"
+    ]
+  },
+  {
+    "id": "acr_tics",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 2,
+    "label": "TICS",
+    "easyLabel": "TICS (Tenderness, Instability, Crepitus, Subcutaneous emphysema)",
+    "aliases": [
+      "tics",
+      "chest exam",
+      "tenderness",
+      "instability",
+      "crepitus",
+      "subcutaneous emphysema"
+    ]
+  },
+  {
+    "id": "acr_dirt",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 2,
+    "label": "DIRT",
+    "easyLabel": "DIRT (Distension, Irregularity, Rigidity, Tenderness)",
+    "aliases": [
+      "dirt",
+      "abdomen exam",
+      "distension",
+      "irregularity",
+      "rigidity",
+      "tenderness"
+    ]
+  },
+  {
+    "id": "acr_cms",
+    "cat": "Acronyms & Assessments",
+    "minLevel": 1,
+    "label": "CMS",
+    "easyLabel": "CMS (Circulation, Motor, Sensory)",
+    "aliases": [
+      "cms",
+      "circulation",
+      "motor",
+      "sensory",
+      "neurovascular",
+      "wiggle toes",
+      "squeeze fingers"
     ]
   },
   {
