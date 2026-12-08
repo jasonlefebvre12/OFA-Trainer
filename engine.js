@@ -24,7 +24,7 @@
     hard: "Hard: Strict grading plus live deteriorating vitals (with Pulse Ox trend arrows) and random vomiting / airway emergencies."
   };
 
-  const GROUP_PREFIXES = ["dont", "check p", "ask", "give", "set flow", "support", "inspect", "move", "pass"];
+  const GROUP_PREFIXES = ["team", "dont", "check p", "ask", "give", "set flow", "support", "inspect", "move", "pass"];
 
   let state = null;
   let selectedDiff = "medium";
@@ -223,6 +223,13 @@
         cSpinePassedOff: false,
         cSpineBroken: false,
         stage1Done: false,
+        teamSetupMove: false,
+        moveGripHeld: false,
+        gripReadjustNeeded: false,
+        gripReadjusted: false,
+        limbSupported: false,
+        headSupported: false,
+        teamJawThrust: false,
         bigMoveOccurred: false,
         abcDueAfterMove: false,
         abcReassessedAfterMove: false,
@@ -786,15 +793,57 @@
         f.cSpinePassedOff = false;
         addMessage("Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
         break;
-      case "pass_off_cspine":
-        if (!f.cSpineHeld) {
-          f.cSpineHeld = true;
-          f.cSpinePassedOff = true;
-          addMessage("Team", "Teammate steps in at the head and takes manual inline C-spine stabilization so your hands stay free.", "team");
-        } else {
-          f.cSpinePassedOff = true;
-          addMessage("Team", "C-spine smoothly passed off to a teammate on your count. Manual inline stabilization is maintained and your hands are free.", "team");
-        }
+      case "team_take_cspine":
+        f.cSpineHeld = true;
+        f.cSpinePassedOff = true;
+        addMessage("Team", "Teammate takes manual inline C-spine stabilization at the head. Your hands are free.", "team");
+        break;
+      case "take_trap_squeeze":
+        f.cSpineHeld = true;
+        f.moveGripHeld = true;
+        addMessage("Observation", "You lock into a trap squeeze with forearms along the sides of the head and hands gripping the upper traps.", "observation");
+        break;
+      case "team_trap_squeeze":
+        f.cSpineHeld = true;
+        f.cSpinePassedOff = true;
+        f.moveGripHeld = true;
+        addMessage("Team", "Teammate takes the trap squeeze at the head for the move. Your hands are free.", "team");
+        break;
+      case "take_sternum_spine":
+        f.cSpineHeld = true;
+        f.moveGripHeld = true;
+        addMessage("Observation", "You lock into a sternum-spine grip, sandwiching the head, chest, and upper back inline.", "observation");
+        break;
+      case "team_sternum_spine":
+        f.cSpineHeld = true;
+        f.cSpinePassedOff = true;
+        f.moveGripHeld = true;
+        addMessage("Team", "Teammate takes the sternum-spine grip for the move. Your hands are free.", "team");
+        break;
+      case "readjust_cspine_90":
+        f.gripReadjustNeeded = false;
+        f.gripReadjusted = true;
+        addMessage("Observation", "Hands repositioned and C-spine grip readjusted cleanly after the 90° turn.", "observation");
+        break;
+      case "support_limb":
+        f.limbSupported = true;
+        addMessage("Observation", "You manually support and stabilize the injured limb above and below the injury site.", "observation");
+        break;
+      case "team_support_limb":
+        f.limbSupported = true;
+        addMessage("Team", "Teammate supports and stabilizes the injured limb. Your hands are free.", "team");
+        break;
+      case "support_head":
+        f.headSupported = true;
+        addMessage("Observation", "You support the patient's head in a neutral position.", "observation");
+        break;
+      case "team_support_head":
+        f.headSupported = true;
+        addMessage("Team", "Teammate supports the patient's head. Your hands are free.", "team");
+        break;
+      case "team_setup_move":
+        f.teamSetupMove = true;
+        addMessage("Team", "Team positioned along the patient's shoulders, hips, and legs, ready to move on your count.", "team");
         break;
       case "move_side":
         if (sc.cSpineRequired && !f.cSpineHeld) {
@@ -802,6 +851,9 @@
           addMessage("Observation", "Patient is moved onto their side without manual head/neck stabilization.", "observation");
         } else {
           addMessage("Observation", "Patient positioned smoothly onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
+        }
+        if (state.position === "prone" && sc.cSpineRequired) {
+          f.gripReadjustNeeded = true;
         }
         state.position = "side";
         f.stage1Done = true;
@@ -846,6 +898,15 @@
         } else {
           f.airwayOpened = true;
           addMessage("Observation", f.cSpineHeld ? "Airway opened using a modified jaw-thrust maneuver." : "Airway opened using head-tilt, chin-lift.", "observation");
+        }
+        break;
+      case "team_jaw_thrust":
+        if (state.position === "prone") {
+          addMessage("Observation", "Airway is not accessible for a jaw-thrust while patient is prone.", "observation");
+        } else {
+          f.airwayOpened = true;
+          f.teamJawThrust = true;
+          addMessage("Team", "Teammate maintains a continuous modified jaw-thrust to keep the airway open. Your hands are free.", "team");
         }
         break;
       case "check_airway":
@@ -916,6 +977,16 @@
           f.cprStarted = true;
           addMessage("Team", sc.isCardiacArrest
             ? "High-quality CPR initiated (30:2 at 100–120/min, 5–6 cm depth, full chest recoil)."
+            : "Patient has a palpable pulse — chest compressions are not indicated.", sc.isCardiacArrest ? "team" : "observation");
+        }
+        break;
+      case "team_take_cpr":
+        if (state.position !== "supine") {
+          addMessage("Observation", "Patient must be supine on a firm surface for chest compressions.", "observation");
+        } else {
+          f.cprStarted = true;
+          addMessage("Team", sc.isCardiacArrest
+            ? "Teammate takes over chest compressions cleanly. Your hands are free."
             : "Patient has a palpable pulse — chest compressions are not indicated.", sc.isCardiacArrest ? "team" : "observation");
         }
         break;
@@ -1061,7 +1132,7 @@
           addMessage("Observation", "Firm direct pressure over the sterile pad controls the dark venous bleeding.", "observation");
         }
         break;
-      case "pass_off_pressure":
+      case "team_direct_pressure":
         if (!f.directPressureDone) {
           addMessage("Observation", "You aren't currently holding direct pressure — place a pad and apply direct pressure first.", "observation");
         } else {

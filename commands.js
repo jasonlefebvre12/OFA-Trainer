@@ -207,7 +207,6 @@ window.COMMAND_CATALOG = [
     "label": "Take C-spine (manual head & cervical stabilization)",
     "aliases": [
       "take c-spine",
-      "support",
       "c-spine",
       "cspine",
       "cervical spine",
@@ -217,16 +216,146 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "pass_off_cspine",
+    "id": "team_take_cspine",
     "cat": "Positioning, C-Spine & Support",
     "minLevel": 1,
-    "label": "Pass off C-spine",
+    "label": "Team: Take C-spine",
     "aliases": [
+      "team",
+      "team c-spine",
       "pass off",
       "pass c-spine",
       "hand off c-spine",
       "teammate hold head",
       "switch c-spine"
+    ]
+  },
+  {
+    "id": "take_trap_squeeze",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Take trap squeeze",
+    "aliases": [
+      "trap squeeze",
+      "trapezius squeeze",
+      "move grip",
+      "c-spine move",
+      "roll grip"
+    ]
+  },
+  {
+    "id": "team_trap_squeeze",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Team: Take trap squeeze",
+    "aliases": [
+      "team",
+      "team trap squeeze",
+      "trapezius squeeze",
+      "team move grip"
+    ]
+  },
+  {
+    "id": "take_sternum_spine",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Take sternum-spine grip",
+    "aliases": [
+      "sternum spine",
+      "sternum-spine",
+      "sternum clamp",
+      "head body sandwich",
+      "chest spine grip",
+      "move grip"
+    ]
+  },
+  {
+    "id": "team_sternum_spine",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Team: Take sternum-spine grip",
+    "aliases": [
+      "team",
+      "team sternum",
+      "team sternum spine",
+      "team sternum clamp",
+      "team move grip"
+    ]
+  },
+  {
+    "id": "readjust_cspine_90",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Readjust C-spine grip (90\u00b0 turn)",
+    "aliases": [
+      "readjust",
+      "90 degree",
+      "90 turn",
+      "reposition hands",
+      "adjust grip",
+      "c-spine readjust"
+    ]
+  },
+  {
+    "id": "support_limb",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Support injured limb",
+    "aliases": [
+      "support",
+      "support limb",
+      "hold limb",
+      "stabilize limb",
+      "fracture support"
+    ]
+  },
+  {
+    "id": "team_support_limb",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Team: Support injured limb",
+    "aliases": [
+      "team",
+      "team support limb",
+      "teammate hold limb"
+    ]
+  },
+  {
+    "id": "support_head",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Support head",
+    "aliases": [
+      "support",
+      "support head",
+      "hold head",
+      "cradle head"
+    ]
+  },
+  {
+    "id": "team_support_head",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Team: Support head",
+    "aliases": [
+      "team",
+      "team support head",
+      "teammate support head"
+    ]
+  },
+  {
+    "id": "team_setup_move",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Team: Set up for move",
+    "aliases": [
+      "team",
+      "set up",
+      "setup move",
+      "set team up",
+      "prepare roll",
+      "position team",
+      "log roll setup"
     ]
   },
   {
@@ -291,6 +420,20 @@ window.COMMAND_CATALOG = [
       "head tilt",
       "chin lift",
       "airway"
+    ]
+  },
+  {
+    "id": "team_jaw_thrust",
+    "cat": "Airway & Breathing",
+    "minLevel": 3,
+    "label": "Team: Hold jaw-thrust",
+    "aliases": [
+      "team",
+      "team jaw thrust",
+      "hold jaw thrust",
+      "rejected opa",
+      "maintain airway",
+      "airway hold"
     ]
   },
   {
@@ -369,6 +512,19 @@ window.COMMAND_CATALOG = [
       "compressions",
       "chest compressions",
       "resuscitation"
+    ]
+  },
+  {
+    "id": "team_take_cpr",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Team: Take over CPR",
+    "aliases": [
+      "team",
+      "team cpr",
+      "switch cpr",
+      "take over compressions",
+      "pass off cpr"
     ]
   },
   {
@@ -698,11 +854,14 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "pass_off_pressure",
+    "id": "team_direct_pressure",
     "cat": "Bleeding & Trauma",
     "minLevel": 1,
-    "label": "Pass off direct pressure",
+    "label": "Team: Hold direct pressure",
     "aliases": [
+      "team",
+      "team direct pressure",
+      "hold direct pressure",
       "pass off",
       "pass pressure",
       "hand off pressure",
