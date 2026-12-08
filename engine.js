@@ -1,8 +1,8 @@
-// WorkSafeBC OFA & Mine Rescue — Clinical Engine, Search & UI Controller
+// WorkSafeBC OFA & Mine Rescue — Clinical Engine, Kit Inventory, Search & UI Controller
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "ofa_mr_trainer_session_v1";
+  const STORAGE_KEY = "ofa_mr_trainer_session_v2";
 
   const POSITION_LABELS = {
     supine: "Supine",
@@ -24,7 +24,7 @@
     hard: "Hard: Strict grading plus live deteriorating vitals (with Pulse Ox trend arrows) and random vomiting / airway emergencies."
   };
 
-  const GROUP_PREFIXES = ["dont", "check p", "ask", "give", "administer", "support", "inspect"];
+  const GROUP_PREFIXES = ["dont", "check p", "ask", "give", "administer", "support", "inspect", "move", "pass"];
 
   let state = null;
   let selectedDiff = "medium";
@@ -32,7 +32,6 @@
   let acMatches = [];
   let acIndex = 0;
 
-  // ==================== DOM HELPERS ====================
   const $ = (id) => document.getElementById(id);
 
   function escapeHtml(str) {
@@ -92,7 +91,6 @@
     return base + " " + postureNote;
   }
 
-  // ==================== MAIN MENU ====================
   function getSelectedScenario() {
     const list = window.SCENARIOS || [];
     const val = $("scenarioSelect") ? $("scenarioSelect").value : "";
@@ -157,6 +155,14 @@
     $("resumeBanner").classList.add("hidden");
   }
 
+  function buildInitialKitCounts() {
+    const counts = {};
+    (window.KIT_ITEMS || []).forEach((it) => {
+      counts[it.id] = it.qty;
+    });
+    return counts;
+  }
+
   // ==================== START / RESUME SCENARIO ====================
   function startNewScenario(scenarioId, posOverride, diff, hintsOn) {
     const sc = (window.SCENARIOS || []).find((s) => s.id === scenarioId) || window.SCENARIOS[0];
@@ -169,10 +175,12 @@
       turn: 0,
       position: startPos,
       teamCount: 3,
+      o2TankOpen: false,
       o2Flow: "Off",
       o2Device: "none",
       pulseOxAttached: false,
       lastVitalsTurn: -99,
+      kitCounts: buildInitialKitCounts(),
       liveVitals: {
         hr: sc.vitals.hr,
         spo2: sc.vitals.spo2,
@@ -191,6 +199,7 @@
       turnedSideForVomit: false,
       flags: {
         ppeMedical: false,
+        glovesContaminated: false,
         ppeGasMonitor: false,
         ppeScba: false,
         sceneSafety: false,
@@ -201,23 +210,31 @@
         merpCalled: false,
         introConsent: false,
         locChecked: false,
-        dontMove: false,
+        sternumRubDone: false,
         cSpineHeld: false,
+        cSpinePassedOff: false,
         cSpineBroken: false,
         stage1Done: false,
         collarApplied: false,
         airwayOpened: false,
+        airwayChecked: false,
         breathingChecked: false,
         opaInserted: false,
         bvmDone: false,
         cprStarted: false,
+        aedApplied: false,
         rbsDone: false,
+        padApplied: false,
         directPressureDone: false,
+        pressurePassedOff: false,
         bleedControlled: sc.bleedType === "none",
         tourniquetApplied: false,
         unnecessaryTourniquet: false,
         woundDressed: false,
+        chemicalFlushed: false,
         blanketApplied: false,
+        comfortPillow: false,
+        pillowWarning: false,
         glucoseGiven: false,
         unsafeGlucose: false,
         medsGiven: false,
@@ -248,6 +265,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       state = JSON.parse(raw);
+      if (!state.kitCounts) state.kitCounts = buildInitialKitCounts();
       enterGameScreen();
     } catch (e) {
       clearSavedSession();
@@ -268,6 +286,10 @@
     $("gameScreen").classList.remove("active");
     $("setupScreen").classList.add("active");
     checkSavedSession();
+  }
+
+  function getActiveScenario() {
+    return (window.SCENARIOS || []).find((s) => s.id === state.scenarioId) || window.SCENARIOS[0];
   }
 
   // ==================== CHAT & HEADER RENDERING ====================
@@ -310,6 +332,7 @@
   function updateGameHeader() {
     if (!state) return;
     const sc = getActiveScenario();
+    const f = state.flags;
     $("activeScenarioTitle").textContent = sc.title;
 
     // Pulse Ox Pill
@@ -329,7 +352,9 @@
 
     // O2 Pill
     const o2p = $("pillO2");
-    o2p.textContent = "O2: " + state.o2Flow;
+    const devLabels = { nrb: "NRB", rebreather: "Rebr", nc: "NC", pocket: "Pocket", bvm: "BVM" };
+    const devTxt = devLabels[state.o2Device] ? " (" + devLabels[state.o2Device] + ")" : "";
+    o2p.textContent = "O2: " + state.o2Flow + (state.o2Flow !== "Off" ? devTxt : (devTxt ? devTxt : ""));
     o2p.className = "pill " + (state.o2Flow === "Off" ? "pill-slate" : "pill-blue");
 
     // Team Pill
@@ -340,7 +365,7 @@
     // Vitals Due Pill
     const vp = $("pillVitals");
     const turnsSince = state.turn - state.lastVitalsTurn;
-    if (!state.flags.vitalsChecked) {
+    if (!f.vitalsChecked) {
       vp.textContent = "Vitals: Due";
       vp.className = "pill pill-amber";
     } else if (turnsSince >= 5) {
@@ -358,28 +383,46 @@
 
     // Access Bar
     $("statusPosition").textContent = POSITION_LABELS[state.position] || state.position;
-    $("statusCSpine").textContent = state.flags.collarApplied ? "Collar + Held" : (state.flags.cSpineHeld ? "Manual Hold" : "Unheld");
+    let cText = "Unheld";
+    if (f.collarApplied) cText = "Collar + Held";
+    else if (f.cSpinePassedOff) cText = "Teammate Hold";
+    else if (f.cSpineHeld) cText = "Manual Hold";
+    $("statusCSpine").textContent = cText;
 
     const tMap = {
       load_and_go: "Load & Go",
       collar_load_and_go: "Collar, Load & Go",
       stay_and_stabilize: "Stay & Stabilize"
     };
-    $("statusTransport").textContent = tMap[state.flags.transportDecision] || "Pending";
+    $("statusTransport").textContent = tMap[f.transportDecision] || "Pending";
 
-    const ppeList = [];
-    if (state.flags.ppeMedical) ppeList.push("Med");
-    if (state.flags.ppeGasMonitor) ppeList.push("4-Gas");
-    if (state.flags.ppeScba) ppeList.push("SCBA");
-    $("statusPPE").textContent = ppeList.length ? ppeList.join(" + ") : "None";
+    const ppeEl = $("statusPPE");
+    if (f.glovesContaminated) {
+      ppeEl.innerHTML = '<span class="ppe-soiled">Gloves Soiled — Re-Don PPE</span>';
+    } else {
+      const ppeList = [];
+      if (f.ppeMedical) ppeList.push("Med");
+      if (f.ppeGasMonitor) ppeList.push("5-Gas");
+      if (f.ppeScba) ppeList.push("SCBA");
+      ppeEl.textContent = ppeList.length ? ppeList.join(" + ") : "None";
+    }
     $("statusDiff").textContent = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
   }
 
-  function getActiveScenario() {
-    return (window.SCENARIOS || []).find((s) => s.id === state.scenarioId) || window.SCENARIOS[0];
+  // ==================== HINTS BAR ====================
+  function findActionOrKit(id) {
+    const cmd = (window.COMMAND_CATALOG || []).find((c) => c.id === id);
+    if (cmd) return { kind: "cmd", label: cmd.label, cmd };
+    for (const item of (window.KIT_ITEMS || [])) {
+      for (const act of (item.actions || [])) {
+        if (act.id === id) {
+          return { kind: "kit", label: "Kit: " + item.name + " (" + act.label + ")", item, act };
+        }
+      }
+    }
+    return null;
   }
 
-  // ==================== HINTS BAR ====================
   function renderHints() {
     const bar = $("hintsBar");
     if (!bar || !state) return;
@@ -393,21 +436,24 @@
 
     if (state.vomitingActive) {
       if (!state.turnedSideForVomit) suggestions.push("move_recovery");
-      suggestions.push("suction_airway", "clear_airway");
+      suggestions.push("kit_suction_use", "clear_airway");
     } else {
       if (!f.ppeMedical) suggestions.push("ppe_medical");
       if (!f.sceneSafety) suggestions.push("scene_safety");
       if (!f.askedWhatHappened) suggestions.push("ask_what_happened");
       if (!f.locChecked) suggestions.push("check_loc");
-      if (sc.isCardiacArrest && !f.cprStarted) suggestions.push("start_cpr_aed");
+      if (sc.isCardiacArrest && !f.cprStarted) suggestions.push("start_cpr", "apply_aed");
       if (!f.rbsDone) suggestions.push("rbs");
       if (sc.bleedType !== "none" && !f.bleedControlled) {
-        suggestions.push(sc.bleedType === "crush" ? "tourniquet" : (f.directPressureDone ? "tourniquet" : "direct_pressure"));
+        if (sc.bleedType === "crush") suggestions.push("kit_tq_apply");
+        else if (!f.padApplied) suggestions.push("kit_ab_pad_use");
+        else if (!f.directPressureDone) suggestions.push("direct_pressure");
+        else suggestions.push("kit_tq_apply");
       }
       if (!f.breathingChecked) suggestions.push("check_breathing");
-      if (!state.pulseOxAttached) suggestions.push("apply_pulse_ox");
+      if (!state.pulseOxAttached) suggestions.push("kit_pulse_ox_apply");
       if (!f.vitalsChecked) suggestions.push("check_vitals");
-      if (!f.blanketApplied && f.rbsDone) suggestions.push("give_blanket");
+      if (!f.blanketApplied && f.rbsDone) suggestions.push("kit_wool_cover");
       if (!f.transportDecision && f.vitalsChecked) suggestions.push("trans_load_go", "trans_collar_load_go", "trans_stay_stab");
     }
 
@@ -418,39 +464,61 @@
     }
     bar.innerHTML = "";
     topIds.forEach((id) => {
-      const cmd = (window.COMMAND_CATALOG || []).find((c) => c.id === id);
-      if (!cmd) return;
+      const entry = findActionOrKit(id);
+      if (!entry) return;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hint-chip";
-      btn.textContent = cmd.label;
-      btn.addEventListener("click", () => executeCommand(cmd));
+      btn.textContent = entry.label;
+      btn.addEventListener("click", () => {
+        if (entry.kind === "cmd") executeCommand(entry.cmd);
+        else executeKitAction(entry.item, entry.act);
+      });
       bar.appendChild(btn);
     });
     bar.classList.remove("hidden");
   }
 
-  // ==================== MULTI-WORD TOKEN SEARCH ====================
+  // ==================== UNIFIED MULTI-WORD TOKEN SEARCH (ACTIONS + KIT) ====================
   function normalize(str) {
     return String(str || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   }
 
-  function rankCommands(rawQuery) {
+  function buildSearchPool() {
+    const pool = [];
+    (window.COMMAND_CATALOG || []).forEach((cmd) => {
+      pool.push({ kind: "cmd", label: cmd.label, cat: cmd.cat, aliases: cmd.aliases || [], cmd });
+    });
+    (window.KIT_ITEMS || []).forEach((item) => {
+      (item.actions || []).forEach((act) => {
+        const displayLabel = item.name + " — " + act.label;
+        pool.push({
+          kind: "kit",
+          label: displayLabel,
+          cat: "Kit • " + item.cat,
+          aliases: (act.aliases || []).concat([item.name, act.label]),
+          item,
+          act
+        });
+      });
+    });
+    return pool;
+  }
+
+  function rankEntries(rawQuery) {
     const q = normalize(rawQuery);
-    const catalog = window.COMMAND_CATALOG || [];
     if (!q) return [];
     const tokens = q.split(" ").filter(Boolean);
     const isGroupPrefix = GROUP_PREFIXES.some((p) => q === p || p.startsWith(q));
+    const pool = buildSearchPool();
 
     const scored = [];
-    for (const cmd of catalog) {
-      const labelNorm = normalize(cmd.label);
-      const aliasesNorm = (cmd.aliases || []).map(normalize);
+    for (const entry of pool) {
+      const labelNorm = normalize(entry.label);
+      const aliasesNorm = entry.aliases.map(normalize);
       const fullHaystack = labelNorm + " " + aliasesNorm.join(" ");
 
-      // Every token must match somewhere in label or aliases
-      const allMatch = tokens.every((t) => fullHaystack.includes(t));
-      if (!allMatch) continue;
+      if (!tokens.every((t) => fullHaystack.includes(t))) continue;
 
       let score = 0;
       let matchedAlias = "";
@@ -461,26 +529,25 @@
 
       if (isGroupPrefix && labelNorm.startsWith(q)) score += 50;
 
-      // Exact alias match boost
       for (let i = 0; i < aliasesNorm.length; i++) {
         if (aliasesNorm[i] === q) {
           score += 95;
-          matchedAlias = cmd.aliases[i];
+          matchedAlias = entry.aliases[i];
           break;
         } else if (aliasesNorm[i].includes(q) && !labelNorm.includes(q)) {
           score += 35;
-          if (!matchedAlias) matchedAlias = cmd.aliases[i];
+          if (!matchedAlias) matchedAlias = entry.aliases[i];
         }
       }
       if (!matchedAlias && !tokens.every((t) => labelNorm.includes(t))) {
-        const hit = (cmd.aliases || []).find((a) => tokens.some((t) => normalize(a).includes(t)));
+        const hit = entry.aliases.find((a) => tokens.some((t) => normalize(a).includes(t)));
         if (hit) matchedAlias = hit;
       }
 
-      scored.push({ cmd, score, matchedAlias });
+      scored.push({ entry, score, matchedAlias });
     }
 
-    scored.sort((a, b) => b.score - a.score || a.cmd.label.localeCompare(b.cmd.label));
+    scored.sort((a, b) => b.score - a.score || a.entry.label.localeCompare(b.entry.label));
     return scored.slice(0, 10);
   }
 
@@ -497,7 +564,7 @@
 
   function showAutocomplete(query) {
     const listEl = $("autocompleteList");
-    acMatches = rankCommands(query);
+    acMatches = rankEntries(query);
     acIndex = 0;
     if (!acMatches.length) {
       hideAutocomplete();
@@ -505,20 +572,31 @@
     }
     listEl.innerHTML = "";
     acMatches.forEach((m, idx) => {
+      const e = m.entry;
       const item = document.createElement("div");
       item.className = "ac-item" + (idx === 0 ? " selected" : "");
+      let qtyBadge = "";
+      if (e.kind === "kit" && state && state.kitCounts) {
+        const left = state.kitCounts[e.item.id] ?? e.item.qty;
+        qtyBadge = '<span class="ac-kit-tag">KIT: ' + left + '</span>';
+      }
       item.innerHTML =
-        '<div class="ac-label">' + highlightLabel(m.cmd.label, query) + '</div>' +
-        '<div class="ac-meta"><span>' + escapeHtml(m.cmd.cat) + '</span>' +
+        '<div class="ac-label">' + qtyBadge + highlightLabel(e.label, query) + '</div>' +
+        '<div class="ac-meta"><span>' + escapeHtml(e.cat) + '</span>' +
         (m.matchedAlias ? '<span class="ac-alias-tag">matched: ' + escapeHtml(m.matchedAlias) + '</span>' : '') +
         '</div>';
-      item.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        executeCommand(m.cmd);
+      item.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        runSearchEntry(e);
       });
       listEl.appendChild(item);
     });
     listEl.classList.remove("hidden");
+  }
+
+  function runSearchEntry(entry) {
+    if (entry.kind === "cmd") executeCommand(entry.cmd);
+    else executeKitAction(entry.item, entry.act);
   }
 
   function hideAutocomplete() {
@@ -528,21 +606,19 @@
   }
 
   // ==================== HARD MODE: DYNAMIC VITALS & VOMITING ====================
-  function advanceTurnEvents(cmdId) {
+  function advanceTurnEvents(actionId) {
     state.turn += 1;
     const sc = getActiveScenario();
     const f = state.flags;
 
-    // Team arrival 3 -> 6+
     if (state.turn === 4 && state.teamCount < 6) {
       state.teamCount = 6;
       addMessage("Team", "Mine rescue backup crew arrives on scene (Team size now 6+). Extra hands available for packaging, spine board, and equipment.", "team");
     }
 
-    // Hard Mode Vomiting Delay Check
     if (state.vomitingActive) {
-      const airwayIds = ["move_recovery", "move_stage1", "suction_airway", "clear_airway", "support_cspine", "open_airway"];
-      if (!airwayIds.includes(cmdId)) {
+      const airwayIds = ["move_recovery", "move_side", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove"];
+      if (!airwayIds.includes(actionId)) {
         state.vomitDelayTurns += 1;
         if (state.vomitDelayTurns >= 2) {
           state.vomitPenalty = true;
@@ -551,14 +627,12 @@
       }
     }
 
-    // Trigger Hard Mode Vomiting Event
     if (state.difficulty === "hard" && !state.vomitTriggered && state.vomitTriggerTurn > 0 && state.turn >= state.vomitTriggerTurn) {
       state.vomitTriggered = true;
       state.vomitingActive = true;
-      addMessage("Observation", "AIRWAY EMERGENCY: The patient suddenly gags and begins vomiting! Liquid emesis is pooling in the mouth with loud gurgling respirations. Turn the patient onto their side and clear/suction the airway.", "emergency", true);
+      addMessage("Observation", "AIRWAY EMERGENCY: The patient suddenly gags and begins vomiting! Liquid emesis is pooling in the mouth with loud gurgling respirations. Turn the patient onto their side and suction/clear the airway.", "emergency", true);
     }
 
-    // Hard Mode Dynamic Vitals (every 2 turns)
     if (state.difficulty === "hard" && !sc.isCardiacArrest && state.turn % 2 === 0) {
       const lv = state.liveVitals;
       const tr = sc.vitals.trend || { hrDelta: 0, spo2Delta: 0, rrDelta: 0 };
@@ -591,12 +665,13 @@
     }
   }
 
-  // ==================== COMMAND EXECUTION ENGINE ====================
+  // ==================== CLINICAL ACTION EXECUTION ====================
   function executeCommand(cmd) {
     if (!state || !cmd) return;
     hideAutocomplete();
     $("commandInput").value = "";
     closeDrawer();
+    closeKitDrawer();
 
     const sc = getActiveScenario();
     const f = state.flags;
@@ -605,13 +680,18 @@
 
     switch (cmd.id) {
       // 1. PPE
-      case "ppe_medical":
+      case "ppe_medical": {
+        const wasSoiled = f.glovesContaminated;
         f.ppeMedical = true;
-        addMessage("Observation", "You put on nitrile medical gloves, eye protection, and mask.", "observation");
+        f.glovesContaminated = false;
+        addMessage("Observation", wasSoiled
+          ? "You safely doff your blood-saturated gloves and don fresh medical PPE (clean nitrile gloves, mask, and eye protection)."
+          : "You put on nitrile medical gloves, eye protection, and mask.", "observation");
         break;
+      }
       case "ppe_gas_monitor":
         f.ppeGasMonitor = true;
-        addMessage("Gas Monitor", "Personal 4-gas monitor powered on, bump-checked, and clipped to your breathing zone. Live readings: O2 " + sc.gases.readings.O2 + " | CO " + sc.gases.readings.CO + " | H2S " + sc.gases.readings.H2S + " | LEL " + sc.gases.readings.LEL + ".", "gas");
+        addMessage("Gas Monitor", "Personal 5-gas monitor powered on, bump-checked, and clipped to your breathing zone. Live readings: O2 " + sc.gases.readings.O2 + " | CO " + sc.gases.readings.CO + " | H2S " + sc.gases.readings.H2S + " | LEL " + sc.gases.readings.LEL + ".", "gas");
         break;
       case "ppe_scba":
         f.ppeScba = true;
@@ -623,13 +703,13 @@
         f.sceneSafety = true;
         addMessage("Observation", "Scene survey complete: " + sc.gases.summary, "observation");
         break;
-      case "check_patients":
-        f.patientsChecked = true;
-        addMessage("Observation", sc.patientCount, "observation");
-        break;
       case "assess_moi":
         f.moiAssessed = true;
         addMessage("Observation", "Mechanism of Injury (MOI): " + sc.moiClue, "observation");
+        break;
+      case "check_patients":
+        f.patientsChecked = true;
+        addMessage("Observation", sc.patientCount, "observation");
         break;
       case "check_gases":
         f.gasesChecked = true;
@@ -655,74 +735,84 @@
         break;
 
       // 3. Initial Contact & LOC
-      case "intro_consent":
+      case "dont_move_intro":
         f.introConsent = true;
         if (sc.locType === "conscious") {
-          addMessage("Patient", "\"Yeah, please help me!\"", "patient");
+          addMessage("Patient", "\"Okay, I'm staying still—yeah, please help me!\"", "patient");
         } else if (sc.locType === "semi") {
-          addMessage("Patient", "Patient blinks sluggishly and mumbles faintly, nodding.", "patient");
+          addMessage("Patient", "Patient blinks sluggishly, groans softly, and stays still.", "patient");
         } else {
-          addMessage("Observation", "No verbal response — implied consent applies.", "observation");
+          addMessage("Observation", "No verbal response — patient does not move. Implied consent applies.", "observation");
         }
         break;
       case "check_loc":
         f.locChecked = true;
         if (sc.locType === "conscious") addMessage("Observation", "AVPU: Alert & verbal (conscious). Speaks in full sentences.", "observation");
         else if (sc.locType === "semi") addMessage("Observation", "AVPU: Verbal (semi-conscious). Eyes open to loud voice; drowsy, slurred speech.", "observation");
-        else if (sc.locType === "unconscious_pain") addMessage("Observation", "AVPU: Pain-responsive (unconscious). No response to voice; silent facial grimace and slight twitch to trapezius pinch.", "observation");
-        else addMessage("Observation", "AVPU: Unresponsive. Completely limp with no verbal or physical reaction to voice or painful stimulus.", "observation");
+        else if (sc.locType === "unconscious_pain") addMessage("Observation", "AVPU: Unresponsive to voice — perform a sternum rub to check for pain response.", "observation");
+        else addMessage("Observation", "AVPU: Unresponsive to voice — perform a sternum rub to confirm pain response.", "observation");
         break;
-      case "dont_move":
-        f.dontMove = true;
-        if (sc.locType === "conscious") addMessage("Patient", "\"Okay, I'm staying still.\"", "patient");
-        else if (sc.locType === "semi") addMessage("Patient", "Patient groans softly and remains still.", "patient");
-        else addMessage("Observation", "Patient is unresponsive and does not move.", "observation");
+      case "sternum_rub":
+        f.sternumRubDone = true;
+        f.locChecked = true;
+        if (sc.locType === "conscious") addMessage("Patient", "\"Whoa—ow! I'm awake, stop rubbing my chest!\"", "patient");
+        else if (sc.locType === "semi") addMessage("Patient", "Patient winces, groans loudly, and pushes weakly at your hand.", "patient");
+        else if (sc.locType === "unconscious_pain") addMessage("Observation", "Sternum rub elicits a silent facial grimace and slight purposeful twitch (AVPU: Pain-responsive).", "observation");
+        else addMessage("Observation", "No response to firm sternum rub — patient is completely limp and deeply unresponsive (AVPU: Unresponsive).", "observation");
         break;
 
       // 4. Positioning, C-Spine & Support
-      case "support_cspine":
+      case "take_cspine":
         f.cSpineHeld = true;
-        addMessage("Team", "Teammate takes manual inline C-spine stabilization of the head and neck.", "team");
+        f.cSpinePassedOff = false;
+        addMessage("Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
         break;
-      case "move_stage1":
+      case "pass_off_cspine":
+        if (!f.cSpineHeld) {
+          f.cSpineHeld = true;
+          f.cSpinePassedOff = true;
+          addMessage("Team", "Teammate steps in at the head and takes manual inline C-spine stabilization so your hands stay free.", "team");
+        } else {
+          f.cSpinePassedOff = true;
+          addMessage("Team", "C-spine smoothly passed off to a teammate on your count. Manual inline stabilization is maintained and your hands are free.", "team");
+        }
+        break;
+      case "move_side":
         if (sc.cSpineRequired && !f.cSpineHeld) {
           f.cSpineBroken = true;
           addMessage("Observation", "Patient is moved onto their side without manual head/neck stabilization.", "observation");
         } else {
-          addMessage("Observation", "Stage 1 complete: Patient smoothly positioned onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
+          addMessage("Observation", "Patient positioned smoothly onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
         }
         state.position = "side";
         f.stage1Done = true;
         if (state.vomitingActive) {
           state.turnedSideForVomit = true;
-          addMessage("Observation", "Turning the patient onto their side allows emesis to drain outward. Now suction or clear the airway.", "observation");
+          addMessage("Observation", "Turning the patient onto their side allows emesis to drain outward. Now suction (Kit) or clear the airway.", "observation");
         }
         break;
-      case "move_stage2":
+      case "move_supine":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
         if (state.position === "prone" && sc.cSpineRequired && !f.stage1Done) {
-          addMessage("Observation", "From prone with spinal precautions, complete Stage 1 (roll to side) first before Stage 2 (roll supine).", "observation");
+          addMessage("Observation", "From prone with spinal precautions, roll to Side first before rolling Supine (2-stage roll).", "observation");
         } else {
           state.position = "supine";
-          addMessage("Observation", "Stage 2 complete: Patient is now lying supine" + (f.cSpineHeld ? " with inline C-spine control maintained." : "."), "observation");
+          addMessage("Observation", "Patient is now lying supine" + (f.cSpineHeld ? " with inline C-spine control maintained." : "."), "observation");
         }
+        break;
+      case "move_prone":
+        if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
+        state.position = "prone";
+        addMessage("Observation", "Patient is positioned prone (face-down). Note: anterior airway and chest access are restricted while prone.", "observation");
         break;
       case "move_recovery":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
         state.position = "side";
         if (state.vomitingActive) {
           state.turnedSideForVomit = true;
-          addMessage("Observation", "Patient rolled onto their side (recovery position)" + (f.cSpineHeld ? " with C-spine control" : "") + ". Emesis drains outward — suction or clear the airway now.", "observation");
+          addMessage("Observation", "Patient rolled into recovery position (side-lying)" + (f.cSpineHeld ? " with C-spine control" : "") + ". Emesis drains outward — suction or clear the airway now.", "observation");
         } else {
           addMessage("Observation", "Patient rolled into the side-lying recovery position.", "observation");
-        }
-        break;
-      case "apply_collar":
-        if (state.position === "prone") {
-          addMessage("Observation", "Cannot properly size and fit a cervical collar while the patient is prone. Maintain manual stabilization and roll supine first.", "observation");
-        } else {
-          f.collarApplied = true;
-          addMessage("Observation", "Cervical collar sized and applied while maintaining manual inline head stabilization.", "observation");
         }
         break;
 
@@ -735,151 +825,68 @@
           addMessage("Observation", f.cSpineHeld ? "Airway opened using a modified jaw-thrust maneuver." : "Airway opened using head-tilt, chin-lift.", "observation");
         }
         break;
+      case "check_airway":
+        f.airwayChecked = true;
+        if (state.position === "prone") {
+          addMessage("Observation", "Cannot visually inspect inside the mouth while patient is prone. Roll supine first.", "observation");
+        } else if (state.vomitingActive) {
+          addMessage("Observation", "Airway OBSTRUCTED with liquid emesis and loud gurgling! Turn onto side and suction/clear immediately.", "emergency", true);
+        } else {
+          addMessage("Observation", "Airway checked: mouth is clear of blood, vomit, or foreign objects." + (f.opaInserted ? " OPA is seated cleanly." : ""), "observation");
+        }
+        break;
       case "check_breathing":
         f.breathingChecked = true;
         if (sc.isCardiacArrest) {
-          addMessage("Observation", "No normal breathing detected — only an isolated agonal gasp. Absent carotid pulse. Start CPR & AED immediately!", "emergency", true);
+          addMessage("Observation", "No normal breathing detected — only an isolated agonal gasp. Start CPR and apply AED immediately!", "emergency", true);
         } else {
-          addMessage("Observation", "Airway " + (state.vomitingActive ? "obstructed with gurgling emesis!" : "patent.") + " Respiratory rate: " + state.liveVitals.rr + "/min. " + sc.inspectZones.chest, "observation");
+          addMessage("Observation", "Breathing rate: " + state.liveVitals.rr + "/min. " + sc.inspectZones.chest, "observation");
         }
         break;
-      case "insert_opa":
-        if (sc.locType === "conscious" || sc.locType === "semi") {
-          addMessage("Observation", "Patient gags and pushes the OPA away — oral airway is contraindicated in conscious or semi-conscious patients with an intact gag reflex.", "observation");
-        } else if (state.position === "prone") {
-          addMessage("Observation", "Roll patient supine before inserting an oral airway (OPA).", "observation");
-        } else {
-          f.opaInserted = true;
-          addMessage("Observation", "Oropharyngeal airway (OPA) measured from corner of mouth to earlobe and inserted cleanly with no gag reflex.", "observation");
-        }
-        break;
-      case "suction_airway":
       case "clear_airway":
         if (state.vomitingActive) {
           if (!state.turnedSideForVomit && state.position !== "side") {
-            addMessage("Observation", "You clear some fluid, but emesis keeps pooling in the back of the throat while supine — turn the patient onto their side first!", "emergency", true);
+            addMessage("Observation", "You wipe some fluid, but emesis keeps pooling in the back of the throat while supine — turn the patient onto their side first!", "emergency", true);
           } else {
             state.vomitingActive = false;
             state.vomitCleared = true;
-            addMessage("Observation", "Airway thoroughly cleared and suctioned on their side. Gurgling stops and respirations sound clear.", "observation");
+            addMessage("Observation", "Airway wiped and cleared on their side. Gurgling stops and respirations sound clear.", "observation");
           }
         } else {
-          addMessage("Observation", "Mouth and airway checked — clear of secretions or foreign objects.", "observation");
+          addMessage("Observation", "Mouth checked and cleared — no secretions or obstructions present.", "observation");
         }
         break;
       case "blow_flow_show_know":
         if (state.position === "prone") {
-          addMessage("Observation", "Cannot deliver effective BVM / pocket mask ventilations while prone. Roll patient supine first.", "observation");
+          addMessage("Observation", "Cannot deliver effective ventilations while prone. Roll patient supine first.", "observation");
         } else {
           f.bvmDone = true;
-          state.o2Flow = "6+ LPM (BVM)";
-          state.o2Device = "bvm";
-          addMessage("Observation", "Blow, Flow, Show, Know complete: pocket mask / BVM sealed with supplemental O2 flowing, visible chest rise confirmed.", "observation");
+          if (state.o2Flow === "Off") state.o2Flow = "6 LPM";
+          addMessage("Observation", "Blow, Flow, Show, Know complete: seal verified with supplemental O2 flowing and visible chest rise confirmed.", "observation");
         }
         break;
-      case "start_cpr_aed":
+      case "start_cpr":
         if (state.position !== "supine") {
           addMessage("Observation", "Roll the patient flat (supine) onto a firm surface before starting chest compressions.", "observation");
         } else {
           f.cprStarted = true;
-          addMessage("Observation", sc.isCardiacArrest
-            ? "High-quality CPR initiated (30:2 at 100–120/min). AED pads applied to bare chest — AED advises 'Shock Advised — Stand Clear!' Shock delivered, resuming compressions."
-            : "Patient has a palpable pulse — CPR is not indicated.", sc.isCardiacArrest ? "team" : "observation");
+          addMessage("Team", sc.isCardiacArrest
+            ? "High-quality CPR initiated (30:2 at 100–120/min, 5–6 cm depth, full chest recoil)."
+            : "Patient has a palpable pulse — chest compressions are not indicated.", sc.isCardiacArrest ? "team" : "observation");
+        }
+        break;
+      case "apply_aed":
+        if (state.position !== "supine") {
+          addMessage("Observation", "Roll the patient supine and bare the chest before applying AED pads.", "observation");
+        } else {
+          f.aedApplied = true;
+          addMessage("Team", sc.isCardiacArrest
+            ? "AED pads applied to bare chest. Analyzing rhythm... 'Shock Advised — Stand Clear!' Shock delivered — immediately resume CPR!"
+            : "AED staged on standby; patient currently has a pulse so no shock is advised.", "team");
         }
         break;
 
-      // 6. Oxygen
-      case "apply_pulse_ox":
-        state.pulseOxAttached = true;
-        addMessage("Observation", "Pulse oximeter clipped to finger. Live readout active in top status bar (SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + (sc.isCardiacArrest ? "0" : state.liveVitals.hr) + ").", "observation");
-        break;
-      case "admin_o2_3":
-      case "admin_o2_6":
-      case "admin_o2_10":
-      case "admin_o2_15":
-      case "admin_o2_nc": {
-        const flowMap = {
-          admin_o2_3: "3 LPM",
-          admin_o2_6: "6 LPM",
-          admin_o2_10: "10 LPM (NRB)",
-          admin_o2_15: "15 LPM (NRB)",
-          admin_o2_nc: "6 LPM (NC)"
-        };
-        const isNrb = cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15";
-        if (isNrb && sc.claustrophobic && sc.locType === "conscious") {
-          state.o2Flow = flowMap[cmd.id];
-          state.o2Device = "nrb";
-          addMessage("Patient", "Patient pulls nervously at the Non-Rebreather mask: \"I can't stand this tight mask over my face—I feel claustrophobic! Can we switch to a nasal cannula?\"", "patient");
-        } else {
-          state.o2Flow = flowMap[cmd.id];
-          state.o2Device = cmd.id === "admin_o2_nc" ? "nc" : (isNrb ? "nrb" : "standard");
-          addMessage("Observation", "Oxygen administered at " + state.o2Flow + ". " + (cmd.id === "admin_o2_nc" && sc.claustrophobic ? "Patient relaxes visibly with the nasal cannula." : "Flow verified."), "observation");
-        }
-        break;
-      }
-
-      // 7. Bleeding, Trauma & Give
-      case "rbs":
-        f.rbsDone = true;
-        addMessage("Observation", "Rapid Body Search (RBS): " + sc.rbsFindings, "observation");
-        break;
-      case "direct_pressure":
-        f.directPressureDone = true;
-        if (sc.bleedType === "arterial") {
-          addMessage("Observation", "You apply firm direct pressure with sterile gauze, but bright red pulsing arterial blood rapidly soaks right through the dressing! Escalate to a tourniquet.", "emergency", true);
-        } else if (sc.bleedType === "crush") {
-          addMessage("Observation", "Direct pressure slows the surface oozing, but severe crush trauma and deep bleeding remain — a tourniquet is indicated.", "observation");
-        } else if (sc.bleedType === "venous") {
-          f.bleedControlled = true;
-          addMessage("Observation", "Firm direct pressure with sterile gauze controls the dark venous bleeding.", "observation");
-        } else {
-          addMessage("Observation", "No active external hemorrhage requires direct pressure on this call.", "observation");
-        }
-        break;
-      case "tourniquet":
-        f.tourniquetApplied = true;
-        if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
-          f.bleedControlled = true;
-          addMessage("Observation", "Tourniquet applied high and tight proximal to the injury, windlass tightened until bleeding stops, and time noted on the strap. Hemorrhage controlled.", "observation");
-        } else {
-          f.unnecessaryTourniquet = true;
-          addMessage("Observation", "Tourniquet applied, though no life-threatening extremity arterial bleed or crush injury was present.", "observation");
-        }
-        break;
-      case "dress_wound":
-        f.woundDressed = true;
-        addMessage("Observation", sc.id === "s9_battery_acid"
-          ? "Continuous copious water irrigation initiated at the eyewash/shower (flushing left eye inner-to-outer and forearm for 15–20 minutes) while removing acid-soaked sleeve."
-          : "Sterile dressing and bandage applied securely to the injured area.", "observation");
-        break;
-      case "splint_limb":
-        addMessage("Observation", "Injured extremity immobilized and padded; distal circulation/sensation rechecked.", "observation");
-        break;
-      case "give_blanket":
-        f.blanketApplied = true;
-        addMessage("Observation", "Blanket tucked around patient (BOA / thermal shock management) to preserve body heat.", "observation");
-        break;
-      case "give_glucose":
-        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
-          f.unsafeGlucose = true;
-          addMessage("Observation", "DANGER: Never give oral glucose to an unconscious patient — severe aspiration risk!", "emergency", true);
-        } else {
-          f.glucoseGiven = true;
-          addMessage("Observation", sc.meds.glucoseIndicated
-            ? sc.meds.response
-            : "Patient is not hypoglycemic; oral glucose is not indicated here.", "observation");
-        }
-        break;
-      case "give_meds":
-        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
-          addMessage("Observation", "Patient is unconscious — cannot take oral/sublingual medications.", "observation");
-        } else {
-          f.medsGiven = true;
-          addMessage("Observation", sc.meds.hasMeds ? sc.meds.response : sc.meds.response, "observation");
-        }
-        break;
-
-      // 8. Physical Assessment & Vitals
+      // 6. Physical Assessment & Vitals
       case "check_pulse":
         f.pulseChecked = true;
         addMessage("Observation", sc.isCardiacArrest
@@ -899,6 +906,10 @@
           "• Pupils: " + sc.vitals.pupils,
           "observation");
         break;
+      case "rbs":
+        f.rbsDone = true;
+        addMessage("Observation", "Rapid Body Search (RBS): " + sc.rbsFindings, "observation");
+        break;
       case "head_to_toe":
         f.headToToeDone = true;
         addMessage("Observation",
@@ -909,7 +920,7 @@
           "• Abdomen: " + sc.inspectZones.abdomen + "\n" +
           "• Arms: " + sc.inspectZones.arms + "\n" +
           "• Legs: " + sc.inspectZones.legs +
-          (state.position === "supine" ? "\n• Back: (Log-roll to inspect back)" : "\n• Back: " + sc.inspectZones.back),
+          (state.position === "supine" ? "\n• Back: (Move to Side to inspect back)" : "\n• Back: " + sc.inspectZones.back),
           "observation");
         break;
       case "inspect_head":
@@ -921,7 +932,7 @@
       case "inspect_legs": {
         const zone = cmd.id.replace("inspect_", "");
         if (zone === "back" && state.position === "supine") {
-          addMessage("Observation", "Cannot inspect the back while the patient is lying flat (supine). Use Stage 1 / log-roll onto their side first.", "observation");
+          addMessage("Observation", "Cannot inspect the back while lying flat (supine). Move patient to Side first.", "observation");
         } else if ((zone === "chest" || zone === "abdomen" || zone === "head") && state.position === "prone") {
           addMessage("Observation", "Patient is face-down (prone) — cannot properly inspect the " + zone + ". Roll patient supine first.", "observation");
         } else {
@@ -929,12 +940,72 @@
         }
         break;
       }
-      case "cut_expose":
-        if (state.position === "prone") {
-          addMessage("Observation", "Limited anterior access while prone — roll supine to fully cut and expose anterior injuries.", "observation");
+
+      // 7. Oxygen (Flow rates & explanation)
+      case "ask_explain_o2":
+        f.o2Explained = true;
+        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.o2Explain, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        break;
+      case "admin_o2_3":
+      case "admin_o2_6":
+      case "admin_o2_10":
+      case "admin_o2_15": {
+        const flowMap = { admin_o2_3: "3 LPM", admin_o2_6: "6 LPM", admin_o2_10: "10 LPM", admin_o2_15: "15 LPM" };
+        state.o2Flow = flowMap[cmd.id];
+        state.o2TankOpen = true;
+        if (state.o2Device === "none") {
+          addMessage("Observation", "Oxygen flow set to " + state.o2Flow + ". Grab a delivery device (Non-Rebreather Mask, Nasal Cannula, or Pocket Mask) from the Kit to apply to the patient.", "observation");
+        } else if (state.o2Device === "nc" && (cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
+          addMessage("Observation", "Oxygen set to " + state.o2Flow + " — note: Nasal Cannula maximum effective flow is 6 LPM.", "observation");
         } else {
-          f.exposed = true;
-          addMessage("Observation", "Coveralls/clothing cut and exposed around the injured site for clear visual inspection and treatment.", "observation");
+          addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " through " + state.o2Device.toUpperCase() + ".", "observation");
+        }
+        break;
+      }
+
+      // 8. Bleeding & Trauma (Direct Pressure + Contaminated Gloves PPE Rule!)
+      case "direct_pressure":
+        f.directPressureDone = true;
+        if (sc.bleedType === "none") {
+          addMessage("Observation", "No active external bleeding requires direct pressure on this call.", "observation");
+        } else if (!f.padApplied) {
+          // Bare gloved hands without an abdominal pad / dressing
+          f.ppeMedical = false;
+          f.glovesContaminated = true;
+          addMessage("Observation",
+            "You press directly onto the wound without an abdominal pad or sterile dressing — it doesn't do much to slow the flow, and blood pours around your fingers completely saturating your gloves!\n" +
+            "Your gloves are now contaminated. Grab an Abdominal Pad from the Kit and re-don fresh Medical PPE.",
+            "emergency", true);
+        } else if (sc.bleedType === "arterial") {
+          addMessage("Observation", "You hold firm direct pressure over the abdominal pad, but bright red pulsing arterial blood rapidly soaks right through! Escalate to an Arterial Bleed Tourniquet from the Kit.", "emergency", true);
+        } else if (sc.bleedType === "crush") {
+          addMessage("Observation", "Firm direct pressure over the dressing slows surface oozing, but severe crush trauma and deep hemorrhage remain — apply a Tourniquet from the Kit.", "observation");
+        } else if (sc.bleedType === "venous") {
+          f.bleedControlled = true;
+          addMessage("Observation", "Firm direct pressure over the sterile pad controls the dark venous bleeding.", "observation");
+        }
+        break;
+      case "pass_off_pressure":
+        if (!f.directPressureDone) {
+          addMessage("Observation", "You aren't currently holding direct pressure — place a pad and apply direct pressure first.", "observation");
+        } else {
+          f.pressurePassedOff = true;
+          addMessage("Team", "Teammate takes over holding firm direct pressure on the dressing so your hands are free.", "team");
+        }
+        break;
+      case "flush_chemical":
+        f.chemicalFlushed = true;
+        f.woundDressed = true;
+        addMessage("Observation", sc.id === "s9_battery_acid"
+          ? "Continuous copious water irrigation initiated at the eyewash/shower (flushing left eye inner-to-outer and forearm for 15–20 minutes) while removing the acid-soaked sleeve."
+          : "Area irrigated thoroughly with clean water/saline.", "observation");
+        break;
+      case "assist_meds":
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unconscious — cannot take oral or sublingual medications.", "observation");
+        } else {
+          f.medsGiven = true;
+          addMessage("Observation", sc.meds.response, "observation");
         }
         break;
 
@@ -958,10 +1029,6 @@
       case "ask_neuro":
         f.askedNeuro = true;
         addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.neuro, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
-        break;
-      case "ask_explain_o2":
-        f.o2Explained = true;
-        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.o2Explain, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
         break;
 
       // 10. Transport & Packaging
@@ -989,6 +1056,212 @@
     }
 
     advanceTurnEvents(cmd.id);
+    updateGameHeader();
+    renderHints();
+    saveSession();
+  }
+
+  // ==================== FIRST AID KIT EXECUTION ====================
+  function executeKitAction(item, act) {
+    if (!state || !item || !act) return;
+    hideAutocomplete();
+    $("commandInput").value = "";
+    closeKitDrawer();
+    closeDrawer();
+
+    const sc = getActiveScenario();
+    const f = state.flags;
+    const left = state.kitCounts[item.id] ?? item.qty;
+
+    if (item.consumable && left <= 0) {
+      showToast("Out of " + item.name + " in kit!");
+      return;
+    }
+
+    if (item.consumable) {
+      state.kitCounts[item.id] = Math.max(0, left - 1);
+    }
+
+    addMessage("You", "Kit: " + item.name + " (" + act.label + ")", "user");
+
+    switch (act.id) {
+      // Oxygen & Airway
+      case "kit_o2_open":
+        state.o2TankOpen = true;
+        addMessage("Observation", "Oxygen cylinder valve opened and regulator pressure checked (full green zone). Ready to set flow rate.", "observation");
+        break;
+      case "kit_pulse_ox_apply":
+        state.pulseOxAttached = true;
+        addMessage("Observation", "Digital Pulse Oximeter clipped to finger. Live readout active in top status bar (SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + (sc.isCardiacArrest ? "0" : state.liveVitals.hr) + ").", "observation");
+        break;
+      case "kit_nrb_apply":
+        state.o2Device = "nrb";
+        if (sc.claustrophobic && sc.locType === "conscious") {
+          addMessage("Patient", "Patient pulls nervously at the Non-Rebreather mask: \"I can't stand this tight mask over my face—I feel claustrophobic! Can we switch to a nasal cannula?\"", "patient");
+        } else {
+          addMessage("Observation", "Non-Rebreather Mask fitted over nose and mouth." + (state.o2Flow === "Off" ? " Set O2 flow rate (10–15 LPM) in Oxygen actions to inflate reservoir bag." : " Reservoir bag inflating at " + state.o2Flow + "."), "observation");
+        }
+        break;
+      case "kit_rebreather_apply":
+        state.o2Device = "rebreather";
+        addMessage("Observation", "Rebreather Mask applied to patient." + (state.o2Flow === "Off" ? " Set O2 flow rate in Oxygen actions." : " Flowing at " + state.o2Flow + "."), "observation");
+        break;
+      case "kit_nc_apply":
+        state.o2Device = "nc";
+        addMessage("Observation", "Nasal Cannula fitted comfortably." + (sc.claustrophobic ? " Patient visibly relaxes without a tight mask." : "") + (state.o2Flow === "Off" ? " Set O2 flow rate (up to 6 LPM) in Oxygen actions." : " Flowing at " + state.o2Flow + "."), "observation");
+        break;
+      case "kit_pocket_mask_apply":
+        state.o2Device = "pocket";
+        addMessage("Observation", "CPR Pocket Mask sealed over patient's nose and mouth with one-way valve ready.", "observation");
+        break;
+      case "kit_bvm_use":
+        if (state.position === "prone") {
+          addMessage("Observation", "Cannot ventilate effectively with a BVM while prone. Roll patient supine first.", "observation");
+        } else {
+          state.o2Device = "bvm";
+          f.bvmDone = true;
+          addMessage("Observation", "Bag-Valve Mask (BVM) sealed with E-C grip; delivering controlled ventilations with visible chest rise.", "observation");
+        }
+        break;
+      case "kit_opa_insert":
+        if (sc.locType === "conscious" || sc.locType === "semi") {
+          addMessage("Observation", "Patient gags and pushes the OPA away — oral airway is contraindicated in conscious or semi-conscious patients with an intact gag reflex.", "observation");
+        } else if (state.position === "prone") {
+          addMessage("Observation", "Roll patient supine before inserting an oral airway (OPA).", "observation");
+        } else {
+          f.opaInserted = true;
+          addMessage("Observation", "OPA measured from corner of mouth to earlobe and inserted cleanly with no gag reflex.", "observation");
+        }
+        break;
+      case "kit_opa_remove":
+        if (f.opaInserted) {
+          f.opaInserted = false;
+          addMessage("Observation", "Oropharyngeal airway (OPA) removed smoothly along the natural curve of the airway.", "observation");
+        } else {
+          addMessage("Observation", "No OPA is currently inserted.", "observation");
+        }
+        break;
+      case "kit_suction_use":
+        if (state.vomitingActive) {
+          if (!state.turnedSideForVomit && state.position !== "side") {
+            addMessage("Observation", "You suction some fluid, but emesis keeps pooling in the back of the throat while supine — turn the patient onto their side first!", "emergency", true);
+          } else {
+            state.vomitingActive = false;
+            state.vomitCleared = true;
+            addMessage("Observation", "Portable suction clears the airway thoroughly on their side. Gurgling stops and respirations sound clear.", "observation");
+          }
+        } else {
+          addMessage("Observation", "Suction unit tested and airway checked — clear of fluids or secretions.", "observation");
+        }
+        break;
+
+      // Bleeding & Wound Care
+      case "kit_tq_apply":
+        f.tourniquetApplied = true;
+        if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
+          f.bleedControlled = true;
+          addMessage("Observation", "Arterial Bleed Tourniquet applied high and tight proximal to the injury, windlass tightened until bleeding stops, and time noted. Hemorrhage controlled.", "observation");
+        } else {
+          f.unnecessaryTourniquet = true;
+          addMessage("Observation", "Tourniquet applied, though no life-threatening extremity arterial bleed or crush injury was present.", "observation");
+        }
+        break;
+      case "kit_ab_pad_use":
+      case "kit_comp_4_use":
+      case "kit_comp_6_use":
+      case "kit_gauze_3_use":
+      case "kit_gauze_4_use":
+        f.padApplied = true;
+        addMessage("Observation",
+          item.name + " placed directly over the wound." +
+          (sc.bleedType !== "none" && !f.bleedControlled ? " Now use Apply direct pressure to control the bleeding." : ""),
+          "observation");
+        break;
+      case "kit_non_adh_use":
+        f.woundDressed = true;
+        addMessage("Observation", "Non-adherent dressing placed gently over the burn/abrasion site.", "observation");
+        break;
+      case "kit_roll_2_wrap":
+      case "kit_roll_3_wrap":
+      case "kit_tape_use":
+        f.woundDressed = true;
+        addMessage("Observation", item.name + " used to secure the dressing cleanly in place.", "observation");
+        break;
+      case "kit_eye_pad_apply":
+        f.woundDressed = true;
+        addMessage("Observation", "Eye Dressing Pad & Shield applied gently over the injured eye.", "observation");
+        break;
+      case "kit_shears_cut":
+        if (state.position === "prone") {
+          addMessage("Observation", "Limited anterior access while prone — roll supine to fully cut and expose anterior injuries.", "observation");
+        } else {
+          f.exposed = true;
+          addMessage("Observation", "Trauma shears used to cut and expose coveralls/clothing around the injured site.", "observation");
+        }
+        break;
+
+      // Splinting & Spinal
+      case "kit_splint_apply":
+      case "kit_tri_use":
+      case "kit_elastic_wrap":
+        addMessage("Observation", item.name + " applied to support and immobilize the injured extremity; distal circulation/sensation rechecked.", "observation");
+        break;
+      case "kit_cold_apply":
+        addMessage("Observation", "Instant Cold Pack activated, wrapped, and applied to reduce localized swelling.", "observation");
+        break;
+      case "kit_collar_apply":
+        if (state.position === "prone") {
+          addMessage("Observation", "Cannot properly size and fit a cervical collar while the patient is prone. Roll supine with manual C-spine first.", "observation");
+        } else {
+          f.collarApplied = true;
+          addMessage("Observation", "Adjustable Cervical Collar sized and applied while maintaining manual inline head stabilization.", "observation");
+        }
+        break;
+
+      // Medical & Diagnostics
+      case "kit_glucose_give":
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          f.unsafeGlucose = true;
+          addMessage("Observation", "DANGER: Never give oral glucose to an unconscious patient — severe aspiration risk!", "emergency", true);
+        } else {
+          f.glucoseGiven = true;
+          addMessage("Observation", sc.meds.glucoseIndicated
+            ? sc.meds.response
+            : "Patient is not hypoglycemic; oral glucose is not indicated here.", "observation");
+        }
+        break;
+      case "kit_penlight_check":
+        addMessage("Observation", "Penlight pupil check: " + sc.vitals.pupils + ".", "observation");
+        break;
+      case "kit_antiseptic_use":
+      case "kit_hand_wipe_use":
+      case "kit_bandaid_apply":
+      case "kit_forceps_use":
+        addMessage("Observation", item.name + " used.", "observation");
+        break;
+
+      // More (Blankets & Pillow Comfort Bonus)
+      case "kit_emerg_blanket_cover":
+      case "kit_wool_cover":
+        f.blanketApplied = true;
+        addMessage("Observation", item.name + " tucked around the patient to preserve body heat and manage shock.", "observation");
+        break;
+      case "kit_wool_pillow":
+        if (sc.cSpineRequired) {
+          f.pillowWarning = true;
+          addMessage("Observation", "CAUTION: Suspected spinal MOI — do not prop the patient's head up with a pillow, as flexing the neck can worsen a cervical spine injury!", "emergency", true);
+        } else {
+          f.comfortPillow = true;
+          addMessage(sc.locType === "conscious" ? "Patient" : "Observation",
+            sc.locType === "conscious"
+              ? "You fold the wool blanket neatly under their head. \"Thanks, that actually feels a lot better.\""
+              : "Wool blanket folded neatly under the patient's head for support and comfort.",
+            sc.locType === "conscious" ? "patient" : "observation");
+        }
+        break;
+    }
+
+    advanceTurnEvents(act.id);
     updateGameHeader();
     renderHints();
     saveSession();
@@ -1044,7 +1317,86 @@
     });
 
     if (!container.innerHTML) {
-      container.innerHTML = '<p class="helper-text">No matching commands found.</p>';
+      container.innerHTML = '<p class="helper-text">No matching actions found. Check the Kit button for supplies.</p>';
+    }
+  }
+
+  // ==================== FIRST AID KIT DRAWER ====================
+  function openKitDrawer() {
+    $("kitFilterInput").value = "";
+    renderKitDrawer("");
+    $("kitDrawer").classList.remove("hidden");
+  }
+
+  function closeKitDrawer() {
+    $("kitDrawer").classList.add("hidden");
+  }
+
+  function renderKitDrawer(filterText) {
+    const container = $("kitContent");
+    const q = normalize(filterText);
+    const tokens = q ? q.split(" ").filter(Boolean) : [];
+    const cats = window.KIT_CATEGORIES || [];
+    const items = window.KIT_ITEMS || [];
+
+    container.innerHTML = "";
+    cats.forEach((catName) => {
+      const matched = items.filter((it) => {
+        if (it.cat !== catName) return false;
+        if (!tokens.length) return true;
+        const actText = (it.actions || []).map((a) => a.label + " " + (a.aliases || []).join(" ")).join(" ");
+        const hay = normalize(it.name + " " + actText);
+        return tokens.every((t) => hay.includes(t));
+      });
+      if (!matched.length) return;
+
+      const sec = document.createElement("div");
+      sec.className = "drawer-cat";
+      const h = document.createElement("h4");
+      h.className = "drawer-cat-title";
+      h.textContent = catName;
+      sec.appendChild(h);
+
+      const grid = document.createElement("div");
+      grid.className = "drawer-cmd-grid";
+      matched.forEach((it) => {
+        const qtyLeft = state && state.kitCounts ? (state.kitCounts[it.id] ?? it.qty) : it.qty;
+        const depleted = it.consumable && qtyLeft <= 0;
+
+        const row = document.createElement("div");
+        row.className = "kit-row" + (depleted ? " kit-empty" : "");
+
+        const qtyEl = document.createElement("span");
+        qtyEl.className = "kit-qty" + (depleted ? " zero" : "");
+        qtyEl.textContent = String(qtyLeft);
+        row.appendChild(qtyEl);
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "kit-name";
+        nameEl.textContent = it.name;
+        row.appendChild(nameEl);
+
+        const actWrap = document.createElement("div");
+        actWrap.className = "kit-actions";
+        (it.actions || []).forEach((act) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "kit-act-btn" + (act.style === "secondary" ? " secondary" : "");
+          b.textContent = act.label;
+          b.disabled = depleted;
+          b.addEventListener("click", () => executeKitAction(it, act));
+          actWrap.appendChild(b);
+        });
+        row.appendChild(actWrap);
+        grid.appendChild(row);
+      });
+
+      sec.appendChild(grid);
+      container.appendChild(sec);
+    });
+
+    if (!container.innerHTML) {
+      container.innerHTML = '<p class="helper-text">No matching kit items found.</p>';
     }
   }
 
@@ -1107,29 +1459,28 @@
       }
     }
 
-    gradeItem("Medical PPE donned", f.ppeMedical, 8, "Always don medical PPE (gloves/eye protection) before patient contact.");
+    gradeItem("Medical PPE clean & donned", f.ppeMedical && !f.glovesContaminated, 8, f.glovesContaminated ? "Your gloves were saturated with blood after pressing without a pad — always re-don fresh Medical PPE." : "Always don medical PPE (gloves/eye protection) before patient contact.");
     gradeItem("Scene safety & hazards assessed", f.sceneSafety, 8, "Check scene safety and hazards immediately on arrival.");
     gradeItem("Number of patients & bystanders checked", f.patientsChecked, 5, "Confirm total patient count and bystander availability early.");
     gradeItem("MOI & 'What happened' gathered", f.askedWhatHappened || f.moiAssessed, 8, "Ask what happened / assess MOI to determine C-spine and hidden trauma risk.");
     gradeItem("MERP / ambulance & backup requested", f.merpCalled, 6, "Activate MERP early for backup, AED, and ambulance.");
-    gradeItem("LOC (AVPU) checked", f.locChecked, 6, "Assess Level of Consciousness immediately on patient contact.");
-    gradeItem("Airway & Breathing assessed", f.breathingChecked, 8, "Always check airway patency and breathing quality.");
+    gradeItem("LOC (AVPU / Sternum Rub) checked", f.locChecked || f.sternumRubDone, 6, "Assess Level of Consciousness immediately on patient contact.");
+    gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked, 8, "Always check airway patency and breathing quality.");
     gradeItem("Rapid Body Search (RBS) performed", f.rbsDone, 8, "Perform a Rapid Body Search to rule out hidden deadly bleeding.");
     gradeItem("Full Vital Signs obtained", f.vitalsChecked, 8, "Obtain a baseline set of full vital signs (HR, RR, BP, skin, pupils).");
-    gradeItem("Blanket / BOA shock management", f.blanketApplied, 5, "Keep trauma and shock patients warm (BOA).");
+    gradeItem("Blanket applied for warmth / shock", f.blanketApplied, 5, "Keep trauma and shock patients warm using an Emergency or Wool Blanket from the Kit.");
 
-    // Scenario-specific checks
     if (sc.cSpineRequired) {
       gradeItem("C-Spine stabilization maintained (MOI indicated)", f.cSpineHeld && !f.cSpineBroken, 12, "MOI indicated spinal risk — hold manual inline C-spine before moving the patient.");
     }
     if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
-      gradeItem("Severe hemorrhage / crush controlled with tourniquet", f.tourniquetApplied && f.bleedControlled, 12, "Arterial soak-through or severe crush injury requires prompt tourniquet application.");
+      gradeItem("Severe hemorrhage / crush controlled with tourniquet", f.tourniquetApplied && f.bleedControlled, 12, "Arterial soak-through or severe crush injury requires prompt tourniquet application from the Kit.");
     }
     if (sc.isCardiacArrest) {
-      gradeItem("Immediate CPR & AED initiated", f.cprStarted, 20, "Witnessed cardiac arrest requires immediate high-quality CPR and AED.");
+      gradeItem("Immediate CPR & AED initiated", f.cprStarted && f.aedApplied, 20, "Witnessed cardiac arrest requires immediate high-quality CPR and AED.");
     }
     if (sc.meds.glucoseIndicated) {
-      gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Conscious/semi-conscious hypoglycemic patients who can swallow need oral glucose.");
+      gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Conscious/semi-conscious hypoglycemic patients who can swallow need oral glucose from the Kit.");
     }
     if (sc.gases.suspected.length && !sc.gases.suspected[0].startsWith("None")) {
       gradeItem("Mine gases / SDS hazards checked", f.gasesChecked || f.sdsChecked || f.ppeGasMonitor, 8, "Check personal gas monitor readings and SDS on gas/chemical scenes.");
@@ -1143,19 +1494,26 @@
       items.push({ label: "Unnecessary tourniquet on non-bleed/non-crush call", passed: false, pts: isEasy ? 0 : 6 });
       if (!isEasy) score -= 6;
     }
+    if (f.pillowWarning) {
+      items.push({ label: "SPINAL CAUTION: Pillow placed under head on spinal MOI", passed: false, pts: isEasy ? 0 : 6 });
+      if (!isEasy) score -= 6;
+      notes.push("Avoid placing a pillow under the head when cervical spine injury is suspected.");
+    }
+    if (f.comfortPillow && !sc.cSpineRequired) {
+      items.push({ label: "BONUS: Wool blanket used as pillow for patient comfort", passed: true, pts: 5, isBonus: true });
+      if (!isEasy) score += 5;
+    }
 
-    // Transport Decision
     const tMatch = f.transportDecision === sc.expectedTransport;
     const tNames = { load_and_go: "Load and Go", collar_load_and_go: "Collar, Load and Go", stay_and_stabilize: "Stay and Stabilize" };
     gradeItem("Transport Decision (" + tNames[sc.expectedTransport] + ")", tMatch, 8, "Expected transport decision for this call: " + tNames[sc.expectedTransport] + ".");
 
-    // Hard Mode Vomiting Check
     if (state.vomitTriggered) {
       const vomitOk = state.vomitCleared && !state.vomitPenalty;
       gradeItem("Hard Mode Airway Emergency (side-roll + clear/suction)", vomitOk, 12, "When vomiting occurs, immediately roll the patient onto their side (with C-spine control if indicated) and suction/clear the airway.");
     }
 
-    score = Math.max(0, Math.min(100, score));
+    score = Math.max(0, Math.min(105, score));
 
     const bannerHtml = isEasy
       ? '<div class="score-banner"><div class="score-num">Practice Complete</div><div class="score-label">Easy Mode — 0 Point Deductions • Review Clinical Notes Below</div></div>'
@@ -1171,7 +1529,7 @@
     const listHtml = items.map((it) =>
       '<div class="check-item ' + (it.passed ? "check-pass" : "check-miss") + '">' +
       '<span>' + (it.passed ? "&#x2705; " : "&#x274C; ") + escapeHtml(it.label) + '</span>' +
-      '<strong>' + (it.passed ? "OK" : (isEasy ? "Note" : "-" + it.pts + " pts")) + '</strong>' +
+      '<strong>' + (it.isBonus ? "+5 pts" : (it.passed ? "OK" : (isEasy ? "Note" : "-" + it.pts + " pts"))) + '</strong>' +
       '</div>'
     ).join("");
 
@@ -1205,7 +1563,6 @@
         updateSetupPreview();
       });
 
-      // Difficulty buttons
       document.querySelectorAll("#difficultyGroup .seg-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           document.querySelectorAll("#difficultyGroup .seg-btn").forEach((b) => b.classList.remove("active"));
@@ -1215,7 +1572,6 @@
         });
       });
 
-      // Next-Step Hints toggle (Default OFF)
       const hintsBtn = $("hintsToggleBtn");
       hintsEnabledMenu = false;
       hintsBtn.setAttribute("aria-checked", "false");
@@ -1224,26 +1580,22 @@
         hintsBtn.setAttribute("aria-checked", String(hintsEnabledMenu));
       });
 
-      // Start & Resume buttons
       $("startScenarioBtn").addEventListener("click", () => {
         startNewScenario(sel.value, $("startPositionSelect").value, selectedDiff, hintsEnabledMenu);
       });
       $("resumeBtn").addEventListener("click", resumeSavedScenario);
       $("discardSaveBtn").addEventListener("click", clearSavedSession);
 
-      // Header & Fullscreen buttons
       $("menuFullscreenBtn").addEventListener("click", toggleFullscreen);
       $("gameFullscreenBtn").addEventListener("click", toggleFullscreen);
       $("backToMenuBtn").addEventListener("click", returnToMenu);
       $("endScenarioBtn").addEventListener("click", openDebrief);
 
-      // Reference modal
       $("openRefBtn").addEventListener("click", () => openRefModal("sds"));
       $("closeRefBtn").addEventListener("click", () => $("refModal").classList.add("hidden"));
       $("tabSdsBtn").addEventListener("click", () => renderRefTab("sds"));
       $("tabGasesBtn").addEventListener("click", () => renderRefTab("gases"));
 
-      // Debrief modal
       $("closeDebriefBtn").addEventListener("click", () => $("debriefModal").classList.add("hidden"));
       $("retryScenarioBtn").addEventListener("click", () => {
         $("debriefModal").classList.add("hidden");
@@ -1260,7 +1612,12 @@
       $("closeDrawerBtn").addEventListener("click", closeDrawer);
       $("drawerFilterInput").addEventListener("input", (e) => renderDrawer(e.target.value));
 
-      // Command Input & Autocomplete
+      // First Aid Kit Drawer
+      $("openKitBtn").addEventListener("click", openKitDrawer);
+      $("closeKitBtn").addEventListener("click", closeKitDrawer);
+      $("kitFilterInput").addEventListener("input", (e) => renderKitDrawer(e.target.value));
+
+      // Command Input & Unified Autocomplete
       const input = $("commandInput");
       input.addEventListener("input", (e) => showAutocomplete(e.target.value));
       input.addEventListener("keydown", (e) => {
@@ -1298,11 +1655,12 @@
   function submitCommandInput() {
     const val = $("commandInput").value.trim();
     if (!val) return;
-    const matches = acMatches.length ? acMatches : rankCommands(val);
+    const matches = acMatches.length ? acMatches : rankEntries(val);
     if (matches.length) {
-      executeCommand(matches[acIndex] ? matches[acIndex].cmd : matches[0].cmd);
+      const pick = matches[acIndex] ? matches[acIndex].entry : matches[0].entry;
+      runSearchEntry(pick);
     } else {
-      showToast("No matching command — tap ☰ to browse all 10 categories.");
+      showToast("No match — tap ☰ for Actions or Kit for supplies.");
     }
   }
 

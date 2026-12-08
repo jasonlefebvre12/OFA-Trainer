@@ -144,7 +144,8 @@
     <footer class="command-footer">
       <div id="autocompleteList" class="autocomplete-list hidden" role="listbox"></div>
       <div class="command-bar">
-        <button id="openDrawerBtn" class="btn btn-secondary drawer-trigger" type="button" title="Open Actions Drawer" aria-label="Open Actions Drawer">&#x2630;</button>
+        <button id="openDrawerBtn" class="btn btn-secondary drawer-trigger" type="button" title="Open Actions Menu" aria-label="Open Actions Menu">&#x2630;</button>
+        <button id="openKitBtn" class="btn btn-kit kit-trigger" type="button" title="Open First Aid Kit" aria-label="Open First Aid Kit">Kit</button>
         <input
           id="commandInput"
           type="text"
@@ -153,7 +154,7 @@
           autocorrect="off"
           autocapitalize="off"
           spellcheck="false"
-          placeholder="Type action (dont, check p, ask, give, administer, support, inspect...)"
+          placeholder="Type action or kit item..."
         />
         <button id="sendCommandBtn" class="btn btn-primary send-btn" type="button">Go</button>
       </div>
@@ -168,9 +169,23 @@
         <button id="closeDrawerBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close">&times;</button>
       </div>
       <div class="drawer-search-wrap">
-        <input id="drawerFilterInput" type="text" class="command-input" placeholder="Filter commands (e.g. oral airway, gas, sds, tourniquet)..." />
+        <input id="drawerFilterInput" type="text" class="command-input" placeholder="Filter actions (e.g. direct pressure, sternum, gas, sds)..." />
       </div>
       <div id="drawerContent" class="drawer-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FIRST AID KIT DRAWER ==================== -->
+  <div id="kitDrawer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="First Aid Kit">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <h3>First Aid Kit (OFA 3)</h3>
+        <button id="closeKitBtn" class="icon-btn icon-btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="drawer-search-wrap">
+        <input id="kitFilterInput" type="text" class="command-input" placeholder="Filter kit (e.g. pad, blanket, mask, opa, tourniquet)..." />
+      </div>
+      <div id="kitContent" class="drawer-content"></div>
     </div>
   </div>
 
@@ -204,12 +219,13 @@
     </div>
   </div>
 
-  <!-- Toast Notice (e.g. Fullscreen iOS tip) -->
+  <!-- Toast Notice -->
   <div id="toast" class="toast hidden"></div>
 
   <!-- Modular Scripts (strict load order) -->
   <script src="./scenarios.js"></script>
   <script src="./commands.js"></script>
+  <script src="./kit.js"></script>
   <script src="./engine.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-// WorkSafeBC OFA & Mine Rescue — 10-Category Command Catalog & Search Aliases
-// Edit this file to add commands or search keywords without touching the engine or scenarios.
+// WorkSafeBC OFA & Mine Rescue — 10-Category Deduplicated Actions Catalog
+// Supplies & equipment live in kit.js (zero duplicates).
 
 window.COMMAND_CATEGORIES = [
   "PPE",
@@ -7,9 +7,9 @@ window.COMMAND_CATEGORIES = [
   "Initial Contact & LOC",
   "Positioning, C-Spine & Support",
   "Airway & Breathing",
-  "Oxygen",
-  "Bleeding, Trauma & Give",
   "Physical Assessment & Vitals",
+  "Oxygen",
+  "Bleeding & Trauma",
   "Patient Questions",
   "Transport & Packaging"
 ];
@@ -18,25 +18,28 @@ window.COMMAND_CATALOG = [
   {
     "id": "ppe_medical",
     "cat": "PPE",
+    "minLevel": 1,
     "label": "Put on medical PPE (gloves, mask, eye protection)",
     "aliases": [
       "ppe",
       "bsi",
       "gloves",
+      "fresh gloves",
       "personal protective equipment",
       "goggles",
-      "mask",
-      "barrier"
+      "mask"
     ]
   },
   {
     "id": "ppe_gas_monitor",
     "cat": "PPE",
-    "label": "Turn on & wear personal gas monitor (4-gas)",
+    "minLevel": 1,
+    "label": "Turn on & wear personal gas monitor (5-gas)",
     "aliases": [
       "gas monitor",
+      "5 gas",
+      "five gas",
       "4 gas",
-      "four gas",
       "personal gas",
       "clip monitor",
       "detector",
@@ -46,6 +49,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "ppe_scba",
     "cat": "PPE",
+    "minLevel": 3,
     "label": "Don SCBA (self-contained breathing apparatus)",
     "aliases": [
       "scba",
@@ -59,6 +63,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "scene_safety",
     "cat": "Scene Safety & Survey",
+    "minLevel": 1,
     "label": "Assess scene safety & hazards",
     "aliases": [
       "scene safe",
@@ -72,21 +77,9 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "check_patients",
-    "cat": "Scene Safety & Survey",
-    "label": "Check number of patients & bystanders",
-    "aliases": [
-      "number of patients",
-      "how many patients",
-      "bystanders",
-      "triage",
-      "count",
-      "witnesses"
-    ]
-  },
-  {
     "id": "assess_moi",
     "cat": "Scene Safety & Survey",
+    "minLevel": 1,
     "label": "Assess mechanism of injury (MOI)",
     "aliases": [
       "moi",
@@ -98,8 +91,23 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "check_patients",
+    "cat": "Scene Safety & Survey",
+    "minLevel": 1,
+    "label": "Check number of patients & bystanders",
+    "aliases": [
+      "number of patients",
+      "how many patients",
+      "bystanders",
+      "triage",
+      "count",
+      "witnesses"
+    ]
+  },
+  {
     "id": "check_gases",
     "cat": "Scene Safety & Survey",
+    "minLevel": 1,
     "label": "Check known / suspected mine gases & readings",
     "aliases": [
       "mine gases",
@@ -116,6 +124,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "lookup_sds",
     "cat": "Scene Safety & Survey",
+    "minLevel": 1,
     "label": "Look up SDS (Safety Data Sheet / chemical info)",
     "aliases": [
       "sds",
@@ -131,6 +140,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "call_merp",
     "cat": "Scene Safety & Survey",
+    "minLevel": 1,
     "label": "Call MERP / request ambulance & mine rescue backup",
     "aliases": [
       "merp",
@@ -140,15 +150,18 @@ window.COMMAND_CATALOG = [
       "backup",
       "radio",
       "dispatch",
-      "mine emergency response plan",
-      "aed"
+      "mine emergency response plan"
     ]
   },
   {
-    "id": "intro_consent",
+    "id": "dont_move_intro",
     "cat": "Initial Contact & LOC",
-    "label": "Introduce yourself & ask for consent",
+    "minLevel": 1,
+    "label": "Dont move \u2014 stay still while we check you (introduce & ask consent)",
     "aliases": [
+      "dont",
+      "don't move",
+      "stay still",
       "hello",
       "hi",
       "consent",
@@ -160,6 +173,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "check_loc",
     "cat": "Initial Contact & LOC",
+    "minLevel": 1,
     "label": "Check Level of Consciousness (LOC / AVPU)",
     "aliases": [
       "loc",
@@ -167,27 +181,29 @@ window.COMMAND_CATALOG = [
       "conscious",
       "responsive",
       "wake up",
-      "tap and shout",
-      "check responsiveness"
+      "tap and shout"
     ]
   },
   {
-    "id": "dont_move",
+    "id": "sternum_rub",
     "cat": "Initial Contact & LOC",
-    "label": "Dont move \u2014 stay still while we check you",
+    "minLevel": 2,
+    "label": "Perform sternum rub",
     "aliases": [
-      "dont",
-      "don't move",
-      "stay still",
-      "hold still",
-      "do not move"
+      "sternum",
+      "sternum rub",
+      "painful stimulus",
+      "pain response",
+      "trapezius pinch"
     ]
   },
   {
-    "id": "support_cspine",
+    "id": "take_cspine",
     "cat": "Positioning, C-Spine & Support",
-    "label": "Support C-spine (manual head & cervical stabilization)",
+    "minLevel": 1,
+    "label": "Take C-spine (manual head & cervical stabilization)",
     "aliases": [
+      "take c-spine",
       "support",
       "c-spine",
       "cspine",
@@ -198,58 +214,73 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "move_stage1",
+    "id": "pass_off_cspine",
     "cat": "Positioning, C-Spine & Support",
-    "label": "Move patient: Stage 1 (roll to side / lower)",
+    "minLevel": 1,
+    "label": "Pass off C-spine",
     "aliases": [
-      "stage 1",
-      "roll side",
-      "log roll",
-      "turn on side",
-      "lower patient",
-      "reposition"
+      "pass off",
+      "pass c-spine",
+      "hand off c-spine",
+      "teammate hold head",
+      "switch c-spine"
     ]
   },
   {
-    "id": "move_stage2",
+    "id": "move_side",
     "cat": "Positioning, C-Spine & Support",
-    "label": "Move patient: Stage 2 (roll supine / flat on back)",
+    "minLevel": 1,
+    "label": "Move patient: Side",
     "aliases": [
+      "move side",
+      "stage 1",
+      "roll side",
+      "log roll",
+      "turn on side"
+    ]
+  },
+  {
+    "id": "move_supine",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Move patient: Supine",
+    "aliases": [
+      "move supine",
       "stage 2",
       "roll supine",
       "lay flat",
       "put on back",
-      "supine",
-      "log roll"
+      "supine"
+    ]
+  },
+  {
+    "id": "move_prone",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Move patient: Prone",
+    "aliases": [
+      "move prone",
+      "face down",
+      "prone"
     ]
   },
   {
     "id": "move_recovery",
     "cat": "Positioning, C-Spine & Support",
-    "label": "Move patient to recovery position (side-lying)",
+    "minLevel": 1,
+    "label": "Move patient to recovery position",
     "aliases": [
       "recovery",
       "recovery position",
       "turn on side",
-      "roll on side",
       "vomit",
       "drain airway"
     ]
   },
   {
-    "id": "apply_collar",
-    "cat": "Positioning, C-Spine & Support",
-    "label": "Apply cervical collar (C-collar)",
-    "aliases": [
-      "collar",
-      "c-collar",
-      "cervical collar",
-      "neck brace"
-    ]
-  },
-  {
     "id": "open_airway",
     "cat": "Airway & Breathing",
+    "minLevel": 3,
     "label": "Open airway (jaw-thrust / head-tilt chin-lift)",
     "aliases": [
       "open airway",
@@ -260,281 +291,85 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "check_airway",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Check airway",
+    "aliases": [
+      "check airway",
+      "look in mouth",
+      "airway patency",
+      "obstruction"
+    ]
+  },
+  {
     "id": "check_breathing",
     "cat": "Airway & Breathing",
-    "label": "Check airway & breathing (look, listen, feel)",
+    "minLevel": 1,
+    "label": "Check breathing",
     "aliases": [
       "breathing",
-      "check airway",
       "look listen feel",
       "respirations",
       "chest rise"
     ]
   },
   {
-    "id": "insert_opa",
-    "cat": "Airway & Breathing",
-    "label": "Insert oral airway (OPA / oropharyngeal airway)",
-    "aliases": [
-      "opa",
-      "oral airway",
-      "oropharyngeal airway",
-      "airway adjunct",
-      "measure airway"
-    ]
-  },
-  {
-    "id": "suction_airway",
-    "cat": "Airway & Breathing",
-    "label": "Suction airway",
-    "aliases": [
-      "suction",
-      "vomit",
-      "secretions",
-      "clear fluid"
-    ]
-  },
-  {
     "id": "clear_airway",
     "cat": "Airway & Breathing",
+    "minLevel": 1,
     "label": "Clear airway (wipe / finger sweep)",
     "aliases": [
       "clear",
       "clear airway",
       "wipe",
       "finger sweep",
-      "vomit",
-      "obstructed"
+      "vomit"
     ]
   },
   {
     "id": "blow_flow_show_know",
     "cat": "Airway & Breathing",
-    "label": "Blow, Flow, Show, Know (BVM / Pocket Mask \u2014 6 LPM)",
+    "minLevel": 3,
+    "label": "Blow, Flow, Show, Know (ventilate \u2014 6 LPM)",
     "aliases": [
       "blow",
       "flow",
       "show",
       "know",
-      "bvm",
-      "bag valve mask",
-      "pocket mask",
       "ventilate",
       "rescue breaths"
     ]
   },
   {
-    "id": "start_cpr_aed",
+    "id": "start_cpr",
     "cat": "Airway & Breathing",
-    "label": "Start CPR & apply AED (defibrillator)",
+    "minLevel": 1,
+    "label": "Start CPR",
     "aliases": [
       "cpr",
-      "aed",
-      "defib",
-      "defibrillator",
       "compressions",
       "chest compressions",
       "resuscitation"
     ]
   },
   {
-    "id": "apply_pulse_ox",
-    "cat": "Oxygen",
-    "label": "Apply pulse oximeter (Pulse Ox / SpO2)",
+    "id": "apply_aed",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Apply AED (defibrillator)",
     "aliases": [
-      "pulse ox",
-      "pulse oximeter",
-      "spo2",
-      "oxygen saturation",
-      "finger clip",
-      "sat"
-    ]
-  },
-  {
-    "id": "admin_o2_3",
-    "cat": "Oxygen",
-    "label": "Administer oxygen at 3 LPM",
-    "aliases": [
-      "administer",
-      "admin",
-      "o2",
-      "oxygen",
-      "3 lpm",
-      "3lpm",
-      "nasal"
-    ]
-  },
-  {
-    "id": "admin_o2_6",
-    "cat": "Oxygen",
-    "label": "Administer oxygen at 6 LPM",
-    "aliases": [
-      "administer",
-      "admin",
-      "o2",
-      "oxygen",
-      "6 lpm",
-      "6lpm"
-    ]
-  },
-  {
-    "id": "admin_o2_10",
-    "cat": "Oxygen",
-    "label": "Administer oxygen at 10 LPM (Non-Rebreather / NRB)",
-    "aliases": [
-      "administer",
-      "admin",
-      "o2",
-      "oxygen",
-      "10 lpm",
-      "10lpm",
-      "nrb",
-      "non-rebreather",
-      "mask"
-    ]
-  },
-  {
-    "id": "admin_o2_15",
-    "cat": "Oxygen",
-    "label": "Administer oxygen at 15 LPM (Non-Rebreather / NRB)",
-    "aliases": [
-      "administer",
-      "admin",
-      "o2",
-      "oxygen",
-      "15 lpm",
-      "15lpm",
-      "nrb",
-      "non-rebreather",
-      "high flow",
-      "mask"
-    ]
-  },
-  {
-    "id": "admin_o2_nc",
-    "cat": "Oxygen",
-    "label": "Administer oxygen via nasal cannula (6 LPM max)",
-    "aliases": [
-      "administer",
-      "admin",
-      "o2",
-      "oxygen",
-      "nc",
-      "nasal cannula",
-      "claustrophobic",
-      "nose prongs"
-    ]
-  },
-  {
-    "id": "rbs",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Perform Rapid Body Search (RBS / blood sweep)",
-    "aliases": [
-      "rbs",
-      "rapid body search",
-      "blood sweep",
-      "deadly bleed",
-      "sweep",
-      "check bleeding"
-    ]
-  },
-  {
-    "id": "direct_pressure",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Apply direct pressure (control bleeding)",
-    "aliases": [
-      "direct pressure",
-      "control bleed",
-      "stop bleeding",
-      "pressure dressing",
-      "gauze",
-      "compress wound"
-    ]
-  },
-  {
-    "id": "tourniquet",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Apply tourniquet (severe bleed / crush injury)",
-    "aliases": [
-      "tourniquet",
-      "tq",
-      "cat tourniquet",
-      "arterial",
-      "crush",
-      "stop bleeding"
-    ]
-  },
-  {
-    "id": "dress_wound",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Dress / bandage wound or flush chemical burn",
-    "aliases": [
-      "dress",
-      "bandage",
-      "gauze",
-      "burn dressing",
-      "flush",
-      "irrigate",
-      "eyewash"
-    ]
-  },
-  {
-    "id": "splint_limb",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Splint / immobilize injured limb",
-    "aliases": [
-      "splint",
-      "immobilize",
-      "fracture",
-      "sling",
-      "brace"
-    ]
-  },
-  {
-    "id": "give_blanket",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Give blanket (BOA / keep warm)",
-    "aliases": [
-      "give",
-      "blanket",
-      "boa",
-      "keep warm",
+      "aed",
+      "defib",
+      "defibrillator",
       "shock",
-      "hypothermia",
-      "warmth"
-    ]
-  },
-  {
-    "id": "give_glucose",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Give oral glucose",
-    "aliases": [
-      "give",
-      "oral glucose",
-      "sugar",
-      "diabetic",
-      "hypoglycemia",
-      "dex4"
-    ]
-  },
-  {
-    "id": "give_meds",
-    "cat": "Bleeding, Trauma & Give",
-    "label": "Give medication (assist with patient's ASA / Nitro / meds)",
-    "aliases": [
-      "give",
-      "medication",
-      "meds",
-      "asa",
-      "aspirin",
-      "nitro",
-      "nitroglycerin",
-      "epipen"
+      "pads"
     ]
   },
   {
     "id": "check_pulse",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Check pulse (carotid / right hand & left hand radial)",
     "aliases": [
       "check p",
@@ -551,6 +386,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "check_vitals",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 2,
     "label": "Check full vital signs (HR, RR, BP, skin, pupils)",
     "aliases": [
       "vitals",
@@ -564,8 +400,23 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "rbs",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Perform Rapid Body Search (RBS / blood sweep)",
+    "aliases": [
+      "rbs",
+      "rapid body search",
+      "blood sweep",
+      "deadly bleed",
+      "sweep",
+      "check bleeding"
+    ]
+  },
+  {
     "id": "head_to_toe",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 2,
     "label": "Perform Head-to-Toe secondary survey",
     "aliases": [
       "head to toe",
@@ -577,6 +428,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_head",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect head & face",
     "aliases": [
       "inspect",
@@ -590,6 +442,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_neck",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect neck",
     "aliases": [
       "inspect",
@@ -602,6 +455,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_chest",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect chest",
     "aliases": [
       "inspect",
@@ -614,6 +468,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_abdomen",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect abdomen & pelvis",
     "aliases": [
       "inspect",
@@ -626,6 +481,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_back",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect back & spine",
     "aliases": [
       "inspect",
@@ -638,6 +494,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_arms",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect arms & hands",
     "aliases": [
       "inspect",
@@ -651,6 +508,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "inspect_legs",
     "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
     "label": "Inspect legs & feet",
     "aliases": [
       "inspect",
@@ -662,27 +520,138 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "cut_expose",
-    "cat": "Physical Assessment & Vitals",
-    "label": "Cut and expose injured area",
+    "id": "ask_explain_o2",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Ask / explain oxygen before applying mask",
     "aliases": [
-      "cut",
-      "expose",
-      "trauma shears",
-      "clothing",
-      "coveralls",
-      "sleeve"
+      "ask",
+      "explain oxygen",
+      "mask",
+      "claustrophobic",
+      "reassure"
+    ]
+  },
+  {
+    "id": "admin_o2_3",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Administer oxygen at 3 LPM",
+    "aliases": [
+      "administer",
+      "admin",
+      "o2",
+      "oxygen",
+      "3 lpm",
+      "3lpm"
+    ]
+  },
+  {
+    "id": "admin_o2_6",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Administer oxygen at 6 LPM",
+    "aliases": [
+      "administer",
+      "admin",
+      "o2",
+      "oxygen",
+      "6 lpm",
+      "6lpm"
+    ]
+  },
+  {
+    "id": "admin_o2_10",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Administer oxygen at 10 LPM",
+    "aliases": [
+      "administer",
+      "admin",
+      "o2",
+      "oxygen",
+      "10 lpm",
+      "10lpm"
+    ]
+  },
+  {
+    "id": "admin_o2_15",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Administer oxygen at 15 LPM",
+    "aliases": [
+      "administer",
+      "admin",
+      "o2",
+      "oxygen",
+      "15 lpm",
+      "15lpm",
+      "high flow"
+    ]
+  },
+  {
+    "id": "direct_pressure",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Apply direct pressure",
+    "aliases": [
+      "direct pressure",
+      "apply pressure",
+      "control bleed",
+      "stop bleeding",
+      "press wound"
+    ]
+  },
+  {
+    "id": "pass_off_pressure",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Pass off direct pressure",
+    "aliases": [
+      "pass off",
+      "pass pressure",
+      "hand off pressure",
+      "teammate hold pressure"
+    ]
+  },
+  {
+    "id": "flush_chemical",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Flush chemical burn (eyewash / shower)",
+    "aliases": [
+      "flush",
+      "irrigate",
+      "eyewash",
+      "shower",
+      "acid",
+      "chemical burn"
+    ]
+  },
+  {
+    "id": "assist_meds",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Assist with patient's own medication (ASA / Nitro / inhaler)",
+    "aliases": [
+      "give",
+      "medication",
+      "meds",
+      "asa",
+      "aspirin",
+      "nitro",
+      "nitroglycerin",
+      "epipen"
     ]
   },
   {
     "id": "ask_what_happened",
     "cat": "Patient Questions",
+    "minLevel": 1,
     "label": "Ask what happened",
     "aliases": [
       "ask",
       "what happened",
-      "moi",
-      "mechanism",
       "bystander",
       "story",
       "witness"
@@ -691,6 +660,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "ask_orientation",
     "cat": "Patient Questions",
+    "minLevel": 1,
     "label": "Ask name, date, time, and location (orientation / A&O x4)",
     "aliases": [
       "ask",
@@ -706,6 +676,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "ask_pain",
     "cat": "Patient Questions",
+    "minLevel": 1,
     "label": "Ask about pain (location, quality, 1-10 / OPQRST)",
     "aliases": [
       "ask",
@@ -719,6 +690,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "ask_sample",
     "cat": "Patient Questions",
+    "minLevel": 1,
     "label": "Ask SAMPLE history (allergies, meds, past history, last meal)",
     "aliases": [
       "ask",
@@ -733,6 +705,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "ask_neuro",
     "cat": "Patient Questions",
+    "minLevel": 1,
     "label": "Ask about neck/back pain, numbness, or tingling",
     "aliases": [
       "ask",
@@ -745,20 +718,9 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "ask_explain_o2",
-    "cat": "Patient Questions",
-    "label": "Ask / explain oxygen before applying mask",
-    "aliases": [
-      "ask",
-      "explain oxygen",
-      "mask",
-      "claustrophobic",
-      "reassure"
-    ]
-  },
-  {
     "id": "trans_load_go",
     "cat": "Transport & Packaging",
+    "minLevel": 1,
     "label": "Transport decision: Load and Go",
     "aliases": [
       "transport",
@@ -770,6 +732,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "trans_collar_load_go",
     "cat": "Transport & Packaging",
+    "minLevel": 3,
     "label": "Transport decision: Collar, Load and Go",
     "aliases": [
       "transport",
@@ -781,6 +744,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "trans_stay_stab",
     "cat": "Transport & Packaging",
+    "minLevel": 1,
     "label": "Transport decision: Stay and Stabilize",
     "aliases": [
       "transport",
@@ -791,6 +755,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "package_patient",
     "cat": "Transport & Packaging",
+    "minLevel": 3,
     "label": "Package patient on spine board / scoop stretcher",
     "aliases": [
       "package",
@@ -805,6 +770,7 @@ window.COMMAND_CATALOG = [
   {
     "id": "handover_ems",
     "cat": "Transport & Packaging",
+    "minLevel": 1,
     "label": "Give handover report to EMS / Paramedics",
     "aliases": [
       "handover",

@@ -713,3 +713,99 @@ html, body {
   text-align: center;
   box-shadow: 0 8px 24px rgba(0,0,0,0.5);
 }
+
+
+/* ===== First Aid Kit Quick Button & Inventory Rows ===== */
+.btn-kit {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+.btn-kit:active {
+  background: rgba(239, 68, 68, 0.28);
+}
+.kit-trigger {
+  height: 44px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.kit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.kit-row.kit-empty {
+  opacity: 0.5;
+}
+.kit-qty {
+  min-width: 34px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.kit-qty.zero {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.kit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.kit-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.kit-act-btn {
+  background: var(--primary-dark);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kit-act-btn.secondary {
+  background: #334155;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+}
+.kit-act-btn:disabled {
+  background: #1e293b;
+  color: #64748b;
+  cursor: not-allowed;
+}
+.ppe-soiled {
+  color: #f87171;
+  font-weight: 800;
+}
+.ac-kit-tag {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10px;
+  margin-right: 5px;
+}
