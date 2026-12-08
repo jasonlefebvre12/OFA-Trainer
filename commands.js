@@ -157,17 +157,18 @@ window.COMMAND_CATALOG = [
     "id": "dont_move_intro",
     "cat": "Initial Contact & LOC",
     "minLevel": 1,
-    "label": "Dont move \u2014 stay still while we check you (introduce & ask consent)",
+    "label": "Don't move, I'm with mine rescue trained in first aid, may I help you?",
     "aliases": [
       "dont",
       "don't move",
       "stay still",
-      "hello",
-      "hi",
+      "mine rescue",
+      "first aid",
+      "may i help you",
       "consent",
       "introduce",
-      "my name",
-      "first aid attendant"
+      "hello",
+      "hi"
     ]
   },
   {
@@ -369,33 +370,91 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "apply_aed",
-    "cat": "Airway & Breathing",
-    "minLevel": 1,
-    "label": "Apply AED (defibrillator)",
-    "aliases": [
-      "aed",
-      "defib",
-      "defibrillator",
-      "shock",
-      "pads"
-    ]
-  },
-  {
-    "id": "check_pulse",
+    "id": "check_pulse_carotid",
     "cat": "Physical Assessment & Vitals",
     "minLevel": 1,
-    "label": "Check pulse (carotid / right hand & left hand radial)",
+    "label": "Check pulse: Carotid",
     "aliases": [
       "check p",
       "pulse",
       "carotid",
+      "neck pulse",
+      "heart rate"
+    ]
+  },
+  {
+    "id": "check_pulse_radial_rh",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check pulse: Radial (RH)",
+    "aliases": [
+      "check p",
+      "pulse",
       "radial",
       "rh",
-      "lh",
       "right hand",
+      "right wrist"
+    ]
+  },
+  {
+    "id": "check_pulse_radial_lh",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check pulse: Radial (LH)",
+    "aliases": [
+      "check p",
+      "pulse",
+      "radial",
+      "lh",
       "left hand",
-      "heart rate"
+      "left wrist"
+    ]
+  },
+  {
+    "id": "check_pulse_pedal",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check pulse: Pedal",
+    "aliases": [
+      "check p",
+      "pulse",
+      "pedal",
+      "foot pulse",
+      "feet",
+      "dorsalis pedis"
+    ]
+  },
+  {
+    "id": "check_pulse_distal",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check pulse: Distal to injury",
+    "aliases": [
+      "check p",
+      "pulse",
+      "distal",
+      "distil",
+      "distal pulse",
+      "cms",
+      "circulation",
+      "below injury"
+    ]
+  },
+  {
+    "id": "check_skin",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check skin condition",
+    "aliases": [
+      "skin",
+      "skin condition",
+      "color",
+      "colour",
+      "temp",
+      "temperature",
+      "clammy",
+      "pale",
+      "cyanotic"
     ]
   },
   {
@@ -787,18 +846,49 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "package_patient",
+    "id": "package_supine",
     "cat": "Transport & Packaging",
     "minLevel": 3,
-    "label": "Package patient on spine board / scoop stretcher",
+    "label": "Package patient: Supine",
     "aliases": [
       "package",
+      "package supine",
       "spine board",
       "backboard",
       "scoop",
       "stretcher",
-      "basket",
-      "spider straps"
+      "supine"
+    ]
+  },
+  {
+    "id": "package_prone",
+    "cat": "Transport & Packaging",
+    "minLevel": 3,
+    "label": "Package patient: Prone",
+    "aliases": [
+      "package",
+      "package prone",
+      "spine board",
+      "backboard",
+      "stretcher",
+      "prone",
+      "impaled"
+    ]
+  },
+  {
+    "id": "package_recovery",
+    "cat": "Transport & Packaging",
+    "minLevel": 3,
+    "label": "Package patient: Recovery position",
+    "aliases": [
+      "package",
+      "package recovery",
+      "spine board",
+      "stretcher",
+      "recovery",
+      "side lying",
+      "overdose",
+      "vomit"
     ]
   },
   {

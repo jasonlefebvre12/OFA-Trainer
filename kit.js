@@ -160,6 +160,28 @@ window.KIT_ITEMS = [
     ]
   },
   {
+    "id": "kit_aed",
+    "cat": "Oxygen & Airway",
+    "name": "Automated External Defibrillator (AED)",
+    "qty": 1,
+    "minLevel": 1,
+    "consumable": false,
+    "actions": [
+      {
+        "id": "kit_aed_apply",
+        "label": "Apply",
+        "style": "primary",
+        "aliases": [
+          "aed",
+          "defib",
+          "defibrillator",
+          "shock",
+          "pads"
+        ]
+      }
+    ]
+  },
+  {
     "id": "kit_opa",
     "cat": "Oxygen & Airway",
     "name": "Oropharyngeal Airway (OPA) Kit",
