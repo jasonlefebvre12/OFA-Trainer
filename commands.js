@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Deduplicated Actions Catalog
+// WorkSafeBC OFA & Mine Rescue — Deduplicated Actions Catalog (WorkSafeBC 2024 Aligned)
 // Supplies & equipment live in kit.js (zero duplicates).
 // Acronyms & Assessments show bracketed hints on Easy and clean titles on Medium/Hard.
 
@@ -191,13 +191,19 @@ window.COMMAND_CATALOG = [
     "id": "sternum_rub",
     "cat": "Initial Contact & LOC",
     "minLevel": 2,
-    "label": "Perform sternum rub",
+    "label": "Apply painful stimulus (nail bed pinch / trapezius squeeze)",
     "aliases": [
+      "painful stimulus",
+      "nail bed",
+      "fingernail",
+      "pinch",
+      "trapezius squeeze",
+      "trapezius pinch",
+      "pain response",
       "sternum",
       "sternum rub",
-      "painful stimulus",
-      "pain response",
-      "trapezius pinch"
+      "avpu",
+      "gcs"
     ]
   },
   {
@@ -478,14 +484,16 @@ window.COMMAND_CATALOG = [
     "id": "blow_flow_show_know",
     "cat": "Airway & Breathing",
     "minLevel": 3,
-    "label": "Blow, Flow, Show, Know (ventilate \u2014 6 LPM)",
+    "label": "Blow, Flow, Show, Know (ventilate \u2014 10 LPM)",
     "aliases": [
       "blow",
       "flow",
       "show",
       "know",
       "ventilate",
-      "rescue breaths"
+      "rescue breaths",
+      "pocket mask",
+      "10 lpm"
     ]
   },
   {
@@ -605,16 +613,19 @@ window.COMMAND_CATALOG = [
     "id": "check_vitals",
     "cat": "Physical Assessment & Vitals",
     "minLevel": 2,
-    "label": "Check full vital signs (HR, RR, BP, skin, pupils)",
+    "label": "Check full vital signs (GCS, RR, SpO2, HR, pupils, skin)",
     "aliases": [
       "vitals",
       "vital signs",
-      "blood pressure",
-      "bp",
+      "gcs",
+      "glasgow",
+      "spo2",
       "pupils",
       "pearl",
       "skin",
-      "check v"
+      "check v",
+      "blood pressure",
+      "bp"
     ]
   },
   {
@@ -778,6 +789,22 @@ window.COMMAND_CATALOG = [
       "administer",
       "3 lpm",
       "3lpm"
+    ]
+  },
+  {
+    "id": "admin_o2_5",
+    "cat": "Oxygen",
+    "minLevel": 3,
+    "label": "Set flow to 5 LPM",
+    "aliases": [
+      "set flow",
+      "flow",
+      "o2",
+      "oxygen",
+      "administer",
+      "5 lpm",
+      "5lpm",
+      "nasal cannula max"
     ]
   },
   {
@@ -1180,11 +1207,12 @@ window.COMMAND_CATALOG = [
     "id": "trans_load_go",
     "cat": "Transport & Packaging",
     "minLevel": 1,
-    "label": "Transport decision: Load and Go",
+    "label": "Transport decision: Rapid Transport Category (RTC)",
     "aliases": [
       "transport",
-      "load and go",
+      "rtc",
       "rapid transport",
+      "load and go",
       "evacuate"
     ]
   },
@@ -1192,23 +1220,42 @@ window.COMMAND_CATALOG = [
     "id": "trans_collar_load_go",
     "cat": "Transport & Packaging",
     "minLevel": 3,
-    "label": "Transport decision: Collar, Load and Go",
+    "label": "Transport decision: Rapid Transport Category (RTC) + Spinal Motion Restriction (SMR)",
     "aliases": [
       "transport",
+      "rtc",
+      "smr",
+      "spinal motion restriction",
+      "collar",
       "collar load and go",
-      "spinal transport",
-      "load and go"
+      "rapid transport",
+      "spinal transport"
     ]
   },
   {
     "id": "trans_stay_stab",
     "cat": "Transport & Packaging",
     "minLevel": 1,
-    "label": "Transport decision: Stay and Stabilize",
+    "label": "Transport decision: Medical Aid (Non-RTC)",
     "aliases": [
       "transport",
+      "medical aid",
+      "non-rtc",
+      "non rtc",
       "stay and stabilize",
       "stabilize on scene"
+    ]
+  },
+  {
+    "id": "trans_rtw",
+    "cat": "Transport & Packaging",
+    "minLevel": 1,
+    "label": "Transport decision: Return to Work",
+    "aliases": [
+      "transport",
+      "return to work",
+      "rtw",
+      "minor injury"
     ]
   },
   {

@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Clinical Engine (Back-and-Forth C-Spine Handoff Build)
+// WorkSafeBC OFA & Mine Rescue — Clinical Engine (WorkSafeBC 2024 Aligned Build)
 (function () {
   "use strict";
 
@@ -275,6 +275,7 @@
         fastChecked: false,
         sevenRsChecked: false,
         o2Explained: false,
+        secondaryBeforePrimaryOrTransport: false,
         transportDecision: "",
         packaged: false,
         handoverDone: false
@@ -403,9 +404,10 @@
     $("statusCSpine").textContent = cText;
 
     const tMap = {
-      load_and_go: "Load & Go",
-      collar_load_and_go: "Collar, Load & Go",
-      stay_and_stabilize: "Stay & Stabilize"
+      load_and_go: "RTC",
+      collar_load_and_go: "RTC + SMR",
+      stay_and_stabilize: "Medical Aid",
+      return_to_work: "Return to Work"
     };
     $("statusTransport").textContent = tMap[f.transportDecision] || "Pending";
 
@@ -465,10 +467,12 @@
       }
       if (f.abcDueAfterMove) suggestions.push("reassess_abcs");
       if (!f.breathingChecked) suggestions.push("check_breathing");
-      if (!state.pulseOxAttached) suggestions.push("kit_pulse_ox_apply");
-      if (!f.vitalsChecked) suggestions.push("check_vitals");
       if (!f.blanketApplied && f.rbsDone) suggestions.push("kit_wool_cover");
-      if (!f.transportDecision && f.vitalsChecked) suggestions.push("trans_load_go", "trans_collar_load_go", "trans_stay_stab");
+      if (!f.transportDecision && f.breathingChecked && (f.rbsDone || f.askedPain || sc.isCardiacArrest)) {
+        suggestions.push("trans_load_go", "trans_collar_load_go", "trans_stay_stab");
+      }
+      if (f.transportDecision && !state.pulseOxAttached) suggestions.push("kit_pulse_ox_apply");
+      if (f.transportDecision && !f.vitalsChecked) suggestions.push("check_vitals");
     }
 
     const topIds = suggestions.slice(0, 4);
@@ -725,6 +729,33 @@
     addMessage(successSender, successMsg, tagType);
   }
 
+  function isCoOrSmokeScenario(sc) {
+    if (!sc || !sc.gases) return false;
+    const susp = (sc.gases.suspected || []).join(" ").toLowerCase();
+    const coVal = String((sc.gases.readings && sc.gases.readings.CO) || "0").toLowerCase();
+    const hasNonZeroCo = coVal !== "0" && coVal !== "0 ppm" && !coVal.startsWith("0 ");
+    return susp.includes("carbon monoxide") || susp.includes("smoke") || /\bco\b/.test(susp) || hasNonZeroCo;
+  }
+
+  function getGcsDisplay(sc) {
+    if (sc && sc.vitals && sc.vitals.gcs) return sc.vitals.gcs;
+    switch (sc.locType) {
+      case "conscious": return "15 (E4 + V5 + M6)";
+      case "semi": return "12 (E3 + V4 + M5)";
+      case "unconscious_pain": return "8 (E2 + V2 + M4)";
+      case "unresponsive_arrest": return "3 (E1 + V1 + M1)";
+      default: return "15 (E4 + V5 + M6)";
+    }
+  }
+
+  function checkSecondaryOrder(sc) {
+    const f = state.flags;
+    const primaryDone = (f.airwayChecked || f.breathingChecked) && (f.rbsDone || f.askedPain || sc.isCardiacArrest);
+    if (!primaryDone || !f.transportDecision) {
+      f.secondaryBeforePrimaryOrTransport = true;
+    }
+  }
+
   function checkPostMoveABCComplete() {
     const f = state.flags;
     if (f.abcDueAfterMove && f.postMoveA && f.postMoveB && f.postMoveC) {
@@ -822,10 +853,10 @@
       case "sternum_rub":
         f.sternumRubDone = true;
         f.locChecked = true;
-        if (sc.locType === "conscious") addMessage("Patient", "\"Whoa—ow! I'm awake, stop rubbing my chest!\"", "patient");
-        else if (sc.locType === "semi") addMessage("Patient", "Patient winces, groans loudly, and pushes weakly at your hand.", "patient");
-        else if (sc.locType === "unconscious_pain") addMessage("Observation", "Sternum rub elicits a silent facial grimace and slight purposeful twitch (AVPU: Pain-responsive).", "observation");
-        else addMessage("Observation", "No response to firm sternum rub — patient is completely limp and deeply unresponsive (AVPU: Unresponsive).", "observation");
+        if (sc.locType === "conscious") addMessage("Patient", "\"Ow—hey! I'm awake, you don't need to pinch my finger!\"", "patient");
+        else if (sc.locType === "semi") addMessage("Patient", "Patient winces, groans loudly, and pulls their hand away from the nail bed pinch.", "patient");
+        else if (sc.locType === "unconscious_pain") addMessage("Observation", "Fingernail bed pinch elicits a facial grimace and slight withdrawal (AVPU: Pain-responsive).", "observation");
+        else addMessage("Observation", "No response to fingernail bed pinch / trapezius squeeze — patient is limp and unresponsive (AVPU: Unresponsive).", "observation");
         break;
 
       // 4. Positioning, C-Spine & Support
@@ -989,8 +1020,8 @@
           addMessage("Observation", "Cannot deliver effective ventilations while prone. Roll patient supine first.", "observation");
         } else {
           f.bvmDone = true;
-          if (state.o2Flow === "Off") state.o2Flow = "6 LPM";
-          addMessage("Observation", "Blow, Flow, Show, Know complete: seal verified with supplemental O2 flowing and visible chest rise confirmed.", "observation");
+          if (state.o2Flow === "Off") state.o2Flow = "10 LPM";
+          addMessage("Observation", "Blow, Flow, Show, Know complete: seal verified with supplemental O2 flowing at " + state.o2Flow + " and visible chest rise confirmed.", "observation");
         }
         break;
       case "start_cpr":
@@ -1060,24 +1091,28 @@
       case "check_skin":
         addMessage("Observation", "Skin condition: " + state.liveVitals.skin + ".", "observation");
         break;
-      case "check_vitals":
+      case "check_vitals": {
+        checkSecondaryOrder(sc);
         f.vitalsChecked = true;
         state.lastVitalsTurn = state.turn;
+        const coNote = isCoOrSmokeScenario(sc) ? " (unreliable in CO/smoke — may read falsely high)" : "";
         addMessage("Observation",
-          "Full Vital Signs:\n" +
-          "• HR: " + state.liveVitals.hr + " bpm\n" +
+          "Secondary Survey Vital Signs:\n" +
+          "• GCS: " + getGcsDisplay(sc) + "\n" +
           "• RR: " + state.liveVitals.rr + " /min\n" +
-          "• BP: " + state.liveVitals.bp + " mmHg\n" +
-          "• SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + "\n" +
-          "• Skin: " + state.liveVitals.skin + "\n" +
-          "• Pupils: " + sc.vitals.pupils,
+          "• SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + coNote + "\n" +
+          "• Pulse (HR): " + state.liveVitals.hr + " bpm\n" +
+          "• Pupils: " + sc.vitals.pupils + "\n" +
+          "• Skin: " + state.liveVitals.skin,
           "observation");
         break;
+      }
       case "rbs":
         f.rbsDone = true;
         addMessage("Observation", "Rapid Body Search (RBS): " + sc.rbsFindings, "observation");
         break;
       case "head_to_toe":
+        checkSecondaryOrder(sc);
         f.headToToeDone = true;
         addMessage("Observation",
           "Head-to-Toe Secondary Survey:\n" +
@@ -1118,16 +1153,17 @@
         addMessage("Observation", "Oxygen regulator flow set to Off (0 LPM).", "observation");
         break;
       case "admin_o2_3":
+      case "admin_o2_5":
       case "admin_o2_6":
       case "admin_o2_10":
       case "admin_o2_15": {
-        const flowMap = { admin_o2_3: "3 LPM", admin_o2_6: "6 LPM", admin_o2_10: "10 LPM", admin_o2_15: "15 LPM" };
+        const flowMap = { admin_o2_3: "3 LPM", admin_o2_5: "5 LPM", admin_o2_6: "6 LPM", admin_o2_10: "10 LPM", admin_o2_15: "15 LPM" };
         state.o2Flow = flowMap[cmd.id];
         state.o2TankOpen = true;
         if (state.o2Device === "none") {
           addMessage("Observation", "Oxygen flow set to " + state.o2Flow + " (no delivery device attached).", "observation");
-        } else if (state.o2Device === "nc" && (cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
-          addMessage("Observation", "Oxygen set to " + state.o2Flow + " — note: Nasal Cannula maximum effective flow is 6 LPM.", "observation");
+        } else if (state.o2Device === "nc" && (cmd.id === "admin_o2_6" || cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
+          addMessage("Observation", "Oxygen set to " + state.o2Flow + " — note: Nasal Cannula maximum recommended flow is 5 LPM (higher flows cause drying/nosebleeds; switch to a mask).", "observation");
         } else {
           addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " through " + state.o2Device.toUpperCase() + ".", "observation");
         }
@@ -1281,15 +1317,19 @@
       // 10. Transport & Packaging
       case "trans_load_go":
         f.transportDecision = "load_and_go";
-        addMessage("Team", "Transport Decision logged: LOAD AND GO. Preparing for rapid evacuation.", "team");
+        addMessage("Team", "Transport Decision logged: RAPID TRANSPORT CATEGORY (RTC). Preparing for rapid packaging and transport.", "team");
         break;
       case "trans_collar_load_go":
         f.transportDecision = "collar_load_and_go";
-        addMessage("Team", "Transport Decision logged: COLLAR, LOAD AND GO. Preparing full spinal packaging for rapid transport.", "team");
+        addMessage("Team", "Transport Decision logged: RAPID TRANSPORT CATEGORY (RTC) + SPINAL MOTION RESTRICTION (SMR). Preparing collar and spinal packaging for rapid transport.", "team");
         break;
       case "trans_stay_stab":
         f.transportDecision = "stay_and_stabilize";
-        addMessage("Team", "Transport Decision logged: STAY AND STABILIZE on scene before transport.", "team");
+        addMessage("Team", "Transport Decision logged: MEDICAL AID (Non-RTC). Proceeding with secondary survey and stabilization on scene.", "team");
+        break;
+      case "trans_rtw":
+        f.transportDecision = "return_to_work";
+        addMessage("Team", "Transport Decision logged: RETURN TO WORK after minor injury assessment and care.", "team");
         break;
       case "package_supine":
         f.packaged = true;
@@ -1351,10 +1391,14 @@
         state.o2TankOpen = true;
         addMessage("Observation", "Oxygen cylinder valve opened. Regulator gauge reads full (green zone).", "observation");
         break;
-      case "kit_pulse_ox_apply":
+      case "kit_pulse_ox_apply": {
         state.pulseOxAttached = true;
-        addMessage("Observation", "Digital Pulse Oximeter clipped to finger. Live readout active in top status bar (SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + (sc.isCardiacArrest ? "0" : state.liveVitals.hr) + ").", "observation");
+        const coCaution = isCoOrSmokeScenario(sc)
+          ? " Caution: Pulse oximetry can read falsely high with CO or toxic smoke inhalation (carboxyhemoglobin) — rely on clinical signs and high-flow O2."
+          : "";
+        addMessage("Observation", "Digital Pulse Oximeter clipped to finger. Live readout active in top status bar (SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + (sc.isCardiacArrest ? "0" : state.liveVitals.hr) + ")." + coCaution, "observation");
         break;
+      }
       case "kit_nrb_apply":
         state.o2Device = "nrb";
         if (sc.claustrophobic && sc.locType === "conscious") {
@@ -1491,8 +1535,16 @@
       // Medical & Diagnostics
       case "kit_glucose_give":
         if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
-          f.unsafeGlucose = true;
-          addMessage("Observation", "Patient is unresponsive and cannot swallow; oral glucose pools in the mouth.", "emergency", true);
+          if (sc.meds.glucoseIndicated && state.position === "side") {
+            f.glucoseGiven = true;
+            addMessage("Observation", "With the unresponsive diabetic in the 3/4-prone / lateral drainage position, oral glucose is placed in the lower cheek pocket while closely monitoring the airway.", "observation");
+          } else if (sc.meds.glucoseIndicated) {
+            f.unsafeGlucose = true;
+            addMessage("Observation", "Patient is unresponsive and not in the 3/4-prone / lateral drainage position — place them 3/4-prone before putting glucose in the lower cheek pocket.", "emergency", true);
+          } else {
+            f.unsafeGlucose = true;
+            addMessage("Observation", "Patient is unresponsive and not hypoglycemic — do not place oral glucose in the mouth.", "emergency", true);
+          }
         } else {
           f.glucoseGiven = true;
           addMessage("Observation", sc.meds.glucoseIndicated
@@ -1774,7 +1826,10 @@
     } else {
       gradeItem("Rapid Body Search (RBS) performed", f.rbsDone, 8, "Perform a Rapid Body Search to rule out hidden deadly bleeding.");
     }
-    gradeItem("Full Vital Signs obtained (while awaiting EMS)", f.vitalsChecked, 8, "Obtain a baseline set of full vital signs (HR, RR, BP, skin, pupils) while awaiting the ambulance.");
+    gradeItem("Secondary Survey Vital Signs obtained (GCS, RR, SpO2, HR, pupils, skin)", f.vitalsChecked, 8, "Obtain a baseline set of Secondary Survey vital signs (GCS, RR, SpO2, HR, pupils, skin) while awaiting transport or en route.");
+    if (f.vitalsChecked || f.headToToeDone) {
+      gradeItem("Order of operations (Primary Survey & Transport Decision before Secondary Survey)", !f.secondaryBeforePrimaryOrTransport, 6, "Complete the Primary Survey and Transport Decision (and packaging if RTC) before starting Secondary Survey vitals or head-to-toe.");
+    }
     if (f.bigMoveOccurred) {
       gradeItem("Reassessed ABCs after major patient move / packaging", f.abcReassessedAfterMove && !f.abcDueAfterMove, 10, "Always reassess ABCs (Airway, Breathing, Circulation) after any big patient move (log roll, supine roll, recovery position, or spinal packaging).");
     }
@@ -1793,7 +1848,7 @@
       gradeItem("Immediate CPR & AED initiated", f.cprStarted && f.aedApplied, 20, "Witnessed cardiac arrest requires immediate high-quality CPR and AED.");
     }
     if (sc.meds.glucoseIndicated) {
-      gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Conscious/semi-conscious hypoglycemic patients who can swallow need oral glucose from the Kit.");
+      gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Hypoglycemic patients need oral glucose (if unresponsive, place 3/4-prone and put glucose in the lower cheek pocket while monitoring the airway).");
     }
     if (sc.gases.suspected.length && !sc.gases.suspected[0].startsWith("None")) {
       gradeItem("Mine gases / SDS hazards checked", f.gasesChecked || f.sdsChecked || f.ppeGasMonitor, 8, "Check personal gas monitor readings and SDS on gas/chemical scenes.");
@@ -1801,7 +1856,7 @@
     if (f.unsafeGlucose) {
       items.push({ label: "SAFETY ERROR: Oral glucose given to unconscious patient", passed: false, pts: isEasy ? 0 : 15 });
       if (!isEasy) score -= 15;
-      notes.push("Never give anything by mouth to an unconscious patient.");
+      notes.push("For an unresponsive known diabetic, place them 3/4-prone (lateral drainage) before putting glucose in the lower cheek pocket; never give oral glucose to a supine or non-diabetic unresponsive patient.");
     }
     if (f.unnecessaryTourniquet) {
       items.push({ label: "Unnecessary tourniquet on non-bleed/non-crush call", passed: false, pts: isEasy ? 0 : 6 });
@@ -1818,8 +1873,14 @@
     }
 
     const tMatch = f.transportDecision === sc.expectedTransport;
-    const tNames = { load_and_go: "Load and Go", collar_load_and_go: "Collar, Load and Go", stay_and_stabilize: "Stay and Stabilize" };
-    gradeItem("Transport Decision (" + tNames[sc.expectedTransport] + ")", tMatch, 8, "Expected transport decision for this call: " + tNames[sc.expectedTransport] + ".");
+    const tNames = {
+      load_and_go: "Rapid Transport Category (RTC)",
+      collar_load_and_go: "Rapid Transport Category (RTC) + Spinal Motion Restriction (SMR)",
+      stay_and_stabilize: "Medical Aid (Non-RTC)",
+      return_to_work: "Return to Work"
+    };
+    const expectedName = tNames[sc.expectedTransport] || sc.expectedTransport;
+    gradeItem("Transport Decision (" + expectedName + ")", tMatch, 8, "Expected transport decision for this call: " + expectedName + ".");
 
     if (state.vomitTriggered) {
       const vomitOk = state.vomitCleared && !state.vomitPenalty;
