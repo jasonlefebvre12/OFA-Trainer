@@ -182,7 +182,7 @@
       hintsEnabled: !!hintsOn,
       turn: 0,
       kitAvailable: !sc.kitDelayed,
-      dynamicArrest: !!(sc.isCardiacArrest || state.dynamicArrest),
+      dynamicArrest: !!sc.isCardiacArrest,
       coughRelievedTurn: -1,
       aedAnalyzeCount: 0,
       standClearAdvised: false,
@@ -203,7 +203,7 @@
         hrTrend: "",
         spo2Trend: ""
       },
-      vomitTriggerTurn: (diff === "hard" && !(sc.isCardiacArrest || state.dynamicArrest)) ? (4 + Math.floor(Math.random() * 5)) : -1,
+      vomitTriggerTurn: (diff === "hard" && !sc.isCardiacArrest) ? (4 + Math.floor(Math.random() * 5)) : -1,
       vomitTriggered: false,
       vomitingActive: false,
       vomitCleared: false,
@@ -1120,15 +1120,15 @@
           addMessage("Observation", "Patient must be supine on a firm surface for chest compressions.", "observation");
         } else {
           f.cprStarted = true;
-          addMessage("Team", ((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest)
+          addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
             ? "Teammate takes over chest compressions cleanly. Your hands are free."
-            : "Patient has a palpable pulse — chest compressions are not indicated.", ((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest) ? "team" : "observation");
+            : "Patient has a palpable pulse — chest compressions are not indicated.", (sc.isCardiacArrest || state.dynamicArrest) ? "team" : "observation");
         }
         break;
       case "shock_patient":
         if (!f.aedApplied) {
           addMessage("Observation", "AED pads are not attached yet — apply the AED from the Kit first.", "observation");
-        } else if (!((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest)) {
+        } else if (!(sc.isCardiacArrest || state.dynamicArrest)) {
           addMessage("Observation", "AED analyzing... 'No shock advised.' Patient is not in cardiac arrest.", "observation");
         } else {
           state.aedAnalyzeCount = (state.aedAnalyzeCount || 0) + 1;
@@ -1597,8 +1597,8 @@
         } else {
           f.aedApplied = true;
           addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
-            ? "AED pads applied to bare chest. Analyzing... 'Shock Advised — Stand Clear.' Shock delivered."
-            : "AED pads applied. Analyzing... 'No Shock Advised.'", "team");
+            ? "AED powered on and pads applied to bare, dry chest. Ready to analyze rhythm — advise everyone to stand clear and use 'Shock patient' to analyze/shock."
+            : "AED powered on and pads applied to bare chest. Analyzing... 'No shock advised.'", "team");
         }
         break;
       case "kit_bvm_use":
