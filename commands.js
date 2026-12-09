@@ -552,11 +552,13 @@ window.COMMAND_CATALOG = [
     "id": "start_cpr",
     "cat": "Airway & Breathing",
     "minLevel": 1,
-    "label": "Start CPR",
+    "label": "Perform chest compressions (30)",
     "aliases": [
-      "cpr",
-      "compressions",
       "chest compressions",
+      "compressions",
+      "start cpr",
+      "cpr",
+      "30 compressions",
       "resuscitation"
     ]
   },

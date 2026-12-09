@@ -184,6 +184,7 @@
       kitAvailable: !sc.kitDelayed,
       dynamicArrest: !!sc.isCardiacArrest,
       coughRelievedTurn: -1,
+      cprRounds: 0,
       aedAnalyzeCount: 0,
       standClearAdvised: false,
       position: startPos,
@@ -663,9 +664,16 @@
       addMessage("Observation", "Suddenly the patient's eyes roll back and he slumps forward unresponsive! A coworker helps ease him flat (supine) onto the breakroom floor — he is not breathing normally and appears pulseless.", "emergency", true);
     }
 
-    if (sc.kitDelayed && !state.kitAvailable && (state.turn >= 4 || (state.dynamicArrest && state.turn >= state.coughRelievedTurn + 2))) {
-      state.kitAvailable = true;
-      addMessage("Team", "Coworker sprints into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies are now available.", "team");
+    if (sc.kitDelayed && !state.kitAvailable) {
+      const neededRounds = sc.kitDelayedUntilCprRounds || 0;
+      const ready = neededRounds > 0
+        ? (state.dynamicArrest && (state.cprRounds || 0) >= neededRounds)
+        : (state.turn >= 4 || (state.dynamicArrest && state.turn >= state.coughRelievedTurn + 2));
+      if (ready) {
+        state.kitAvailable = true;
+        state.teamCount = 6;
+        addMessage("Team", "Your coworkers and the rest of the mine rescue team burst into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies and backup are now available.", "team");
+      }
     }
 
     if (state.vomitingActive) {
@@ -864,7 +872,7 @@
         break;
       case "call_merp":
         f.merpCalled = true;
-        addMessage("Dispatch", "MERP activated. Mine Rescue backup, ambulance, and AED/trauma kit are en route to your location.", "dispatch");
+        addMessage("Dispatch", sc.merpMessage || "MERP activated. Mine Rescue backup, ambulance, and AED/trauma kit are en route to your location.", "dispatch");
         break;
 
       // 3. Initial Contact & LOC
@@ -1099,6 +1107,9 @@
       case "blow_flow_show_know":
         if (state.position === "prone") {
           addMessage("Observation", "Cannot deliver effective ventilations while prone. Roll patient supine first.", "observation");
+        } else if (state.kitAvailable === false) {
+          f.bvmDone = true;
+          addMessage("Observation", "Blow, Show, Know complete (no O2 cylinder on scene yet — Flow unavailable): pocket mask sealed and visible chest rise confirmed on room air.", "observation");
         } else {
           f.bvmDone = true;
           if (state.o2Flow === "Off") state.o2Flow = "10 LPM";
@@ -1108,11 +1119,12 @@
       case "start_cpr":
         if (state.position !== "supine") {
           addMessage("Observation", "Roll the patient flat (supine) onto a firm surface before starting chest compressions.", "observation");
-        } else {
+        } else if (sc.isCardiacArrest || state.dynamicArrest) {
           f.cprStarted = true;
-          addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
-            ? "High-quality CPR initiated (30:2 at 100–120/min, 5–6 cm depth, full chest recoil)."
-            : "Patient has a palpable pulse — chest compressions are not indicated.", (sc.isCardiacArrest || state.dynamicArrest) ? "team" : "observation");
+          state.cprRounds = (state.cprRounds || 0) + 1;
+          addMessage("Team", "Round " + state.cprRounds + ": 30 high-quality chest compressions delivered (100–120/min, 5–6 cm depth, full chest recoil).", "team");
+        } else {
+          addMessage("Observation", "Patient has a palpable pulse — chest compressions are not indicated.", "observation");
         }
         break;
       case "team_take_cpr":
@@ -1536,8 +1548,8 @@
 
     const sc = getActiveScenario();
     const f = state.flags;
-    if (state.kitAvailable === false) {
-      addMessage("Observation", "The First Aid Kit and AED have not arrived on scene yet — continue equipment-free care until your coworker brings them.", "observation");
+    if (state.kitAvailable === false && act.id !== "kit_pocket_mask_apply") {
+      addMessage("Observation", "The First Aid Kit and AED have not arrived on scene yet — continue care with your pocket mask and CPR until your team arrives.", "observation");
       advanceTurnEvents("kit_wait");
       updateGameHeader();
       renderHints();

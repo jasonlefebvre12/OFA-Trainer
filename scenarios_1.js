@@ -232,10 +232,10 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
     "id": "s14_breakroom_choking",
     "title": "14. Mine Breakroom \u2014 Choking & Delayed Collapse",
     "defaultPosition": "seated",
-    "dispatch": "Called to the main mine breakroom during lunch. A haul truck operator is leaning forward over a table, coughing hard and wheezing after biting into a sandwich. Your first aid kit and AED are still being brought down the hall by a coworker.",
-    "whatHappened": "Coworker: \"He was eating a sandwich, started choking and coughing hard about a minute ago. His lips look a little dusky\u2014someone just ran for the first aid kit and AED.\"",
-    "patientCount": "1 patient, 3 coworkers in the breakroom.",
-    "moiClue": "Foreign-body choking episode with hypoxia; no fall or spinal trauma.",
+    "dispatch": "You walk into the breakroom and find a coworker leaning over a table, coughing hard and wheezing after biting into a sandwich.",
+    "whatHappened": "Coworker: \"He's been like that for a couple minutes now\u2014he took a bite of his sandwich and started choking and coughing hard. His lips are starting to look a bit dusky.\"",
+    "patientCount": "1 patient (the choking worker) and 2 fellow coworkers in the breakroom.",
+    "moiClue": "Coworker says he's been like that for a couple minutes now after biting into a sandwich\u2014partial foreign-body airway obstruction with developing hypoxia; no fall or spinal trauma.",
     "cSpineRequired": false,
     "cSpineReason": "No trauma or fall mechanism\u2014medical choking/hypoxia emergency.",
     "locType": "conscious",
@@ -270,7 +270,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
         "H2S": "0 ppm",
         "LEL": "0%"
       },
-      "summary": "Breakroom is safe and well-lit. No atmospheric or mechanical hazards."
+      "summary": "Quick scan of the breakroom: clear floor, tables and chairs nearby, no electrical, mechanical, or atmospheric hazards. Scene is safe."
     },
     "sds": {
       "productName": "No Hazardous Material",
@@ -302,7 +302,9 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No patient medications."
-    }
+    },
+    "merpMessage": "You direct the fellow coworkers to run for the First Aid Kit and AED, and to contact the LPO immediately to activate MERP and get mine rescue backup en route.",
+    "kitDelayedUntilCprRounds": 2
   },
   {
     "id": "s15_opioid_od",
