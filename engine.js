@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Clinical Engine (WorkSafeBC 2024 Full Interventions Build)
+// WorkSafeBC OFA & Mine Rescue — Clinical Engine (Multi-Pack 0-9 + Dynamic AED/Choking Build)
 (function () {
   "use strict";
 
@@ -181,6 +181,11 @@
       difficulty: diff,
       hintsEnabled: !!hintsOn,
       turn: 0,
+      kitAvailable: !sc.kitDelayed,
+      dynamicArrest: !!(sc.isCardiacArrest || state.dynamicArrest),
+      coughRelievedTurn: -1,
+      aedAnalyzeCount: 0,
+      standClearAdvised: false,
       position: startPos,
       teamCount: 3,
       o2TankOpen: false,
@@ -198,7 +203,7 @@
         hrTrend: "",
         spo2Trend: ""
       },
-      vomitTriggerTurn: (diff === "hard" && !sc.isCardiacArrest) ? (4 + Math.floor(Math.random() * 5)) : -1,
+      vomitTriggerTurn: (diff === "hard" && !(sc.isCardiacArrest || state.dynamicArrest)) ? (4 + Math.floor(Math.random() * 5)) : -1,
       vomitTriggered: false,
       vomitingActive: false,
       vomitCleared: false,
@@ -248,6 +253,9 @@
         bvmDone: false,
         cprStarted: false,
         aedApplied: false,
+        shockDelivered: false,
+        shockWithoutClear: false,
+        rescueBreathsGiven: false,
         rbsDone: false,
         padApplied: false,
         directPressureDone: false,
@@ -379,8 +387,8 @@
     const pox = $("pillPulseOx");
     if (state.pulseOxAttached) {
       const lv = state.liveVitals;
-      const spo2Txt = sc.isCardiacArrest ? "0%" : (lv.spo2 + "%");
-      const hrTxt = sc.isCardiacArrest ? "0" : String(lv.hr);
+      const spo2Txt = (sc.isCardiacArrest || state.dynamicArrest) ? "0%" : (lv.spo2 + "%");
+      const hrTxt = (sc.isCardiacArrest || state.dynamicArrest) ? "0" : String(lv.hr);
       const spo2Arrow = lv.spo2Trend === "down" ? ' <span class="trend-down">&#x2193;</span>' : (lv.spo2Trend === "up" ? ' <span class="trend-good">&#x2191;</span>' : "");
       const hrArrow = lv.hrTrend === "up" ? ' <span class="trend-up">&#x2191;</span>' : (lv.hrTrend === "down" ? ' <span class="trend-good">&#x2193;</span>' : "");
       pox.innerHTML = "SpO2: " + spo2Txt + spo2Arrow + " | HR: " + hrTxt + hrArrow;
@@ -469,7 +477,7 @@
       if (!f.sceneSafety) suggestions.push("scene_safety");
       if (!f.askedWhatHappened) suggestions.push("ask_what_happened");
       if (!f.locChecked) suggestions.push("check_loc");
-      if (sc.isCardiacArrest && !f.cprStarted) suggestions.push("start_cpr", "kit_aed_apply");
+      if ((sc.isCardiacArrest || state.dynamicArrest) && !f.cprStarted) suggestions.push("start_cpr", "kit_aed_apply");
       if (!f.rbsDone) suggestions.push("rbs");
       if (sc.bleedType !== "none" && !f.bleedControlled) {
         if (sc.bleedType === "crush") suggestions.push("kit_tq_apply");
@@ -480,7 +488,7 @@
       if (f.abcDueAfterMove) suggestions.push("reassess_abcs");
       if (!f.breathingChecked) suggestions.push("check_breathing");
       if (!f.blanketApplied && f.rbsDone) suggestions.push("kit_wool_cover");
-      if (!f.transportDecision && f.breathingChecked && (f.rbsDone || f.askedPain || sc.isCardiacArrest)) {
+      if (!f.transportDecision && f.breathingChecked && (f.rbsDone || f.askedPain || (sc.isCardiacArrest || state.dynamicArrest))) {
         suggestions.push("trans_load_go", "trans_collar_load_go", "trans_stay_stab");
       }
       if (f.transportDecision && !state.pulseOxAttached) suggestions.push("kit_pulse_ox_apply");
@@ -646,6 +654,20 @@
       addMessage("Team", "Mine rescue backup crew arrives on scene (Team size now 6+). Extra hands available for packaging, spine board, and equipment.", "team");
     }
 
+    if (sc.delayedArrestOnCough && state.coughRelievedTurn > 0 && !state.dynamicArrest && state.turn >= state.coughRelievedTurn + 1) {
+      state.dynamicArrest = true;
+      state.position = "supine";
+      state.liveVitals.hr = 0;
+      state.liveVitals.rr = 0;
+      state.liveVitals.spo2 = 0;
+      addMessage("Observation", "Suddenly the patient's eyes roll back and he slumps forward unresponsive! A coworker helps ease him flat (supine) onto the breakroom floor — he is not breathing normally and appears pulseless.", "emergency", true);
+    }
+
+    if (sc.kitDelayed && !state.kitAvailable && (state.turn >= 4 || (state.dynamicArrest && state.turn >= state.coughRelievedTurn + 2))) {
+      state.kitAvailable = true;
+      addMessage("Team", "Coworker sprints into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies are now available.", "team");
+    }
+
     if (state.vomitingActive) {
       const airwayIds = ["move_recovery", "move_side", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove"];
       if (!airwayIds.includes(actionId)) {
@@ -663,7 +685,7 @@
       addMessage("Observation", "The patient suddenly gags and begins vomiting. Liquid emesis is pooling in the mouth with loud gurgling respirations.", "emergency", true);
     }
 
-    if (state.difficulty === "hard" && !sc.isCardiacArrest && state.turn % 2 === 0) {
+    if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.turn % 2 === 0) {
       const lv = state.liveVitals;
       const tr = sc.vitals.trend || { hrDelta: 0, spo2Delta: 0, rrDelta: 0 };
       const o2On = state.o2Flow !== "Off";
@@ -762,7 +784,7 @@
 
   function checkSecondaryOrder(sc) {
     const f = state.flags;
-    const primaryDone = (f.airwayChecked || f.breathingChecked) && (f.rbsDone || f.askedPain || sc.isCardiacArrest);
+    const primaryDone = (f.airwayChecked || f.breathingChecked) && (f.rbsDone || f.askedPain || (sc.isCardiacArrest || state.dynamicArrest));
     if (!primaryDone || !f.transportDecision) {
       f.secondaryBeforePrimaryOrTransport = true;
     }
@@ -999,7 +1021,7 @@
       case "check_breathing":
         f.breathingChecked = true;
         if (f.abcDueAfterMove) { f.postMoveB = true; checkPostMoveABCComplete(); }
-        if (sc.isCardiacArrest) {
+        if ((sc.isCardiacArrest || state.dynamicArrest)) {
           addMessage("Observation", "No normal breathing detected — only an isolated agonal gasp.", "emergency", true);
         } else {
           addMessage("Observation", "Breathing present — rate approx. " + state.liveVitals.rr + " /min.", "observation");
@@ -1013,7 +1035,7 @@
           f.abcDueAfterMove = false;
           f.abcReassessedAfterMove = true;
         }
-        if (sc.isCardiacArrest) {
+        if ((sc.isCardiacArrest || state.dynamicArrest)) {
           addMessage("Observation", "ABC Reassessment: Airway open, no normal breathing, no carotid pulse.", "emergency", true);
         } else {
           addMessage("Observation",
@@ -1042,7 +1064,12 @@
         if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
           addMessage("Observation", "Patient is unresponsive and unable to cough.", "observation");
         } else if (sc.chokingType === "partial") {
-          addMessage("Observation", "You encourage the patient to keep coughing forcefully to clear the airway.", "observation");
+          if (sc.delayedArrestOnCough && state.coughRelievedTurn < 0) {
+            state.coughRelievedTurn = state.turn;
+            addMessage("Patient", "Patient coughs hard and spits out a chunk of food: \"Whoa... okay, I think that cleared it... I feel a bit better...\" He is still pale, sweating, and breathing heavily.", "patient");
+          } else {
+            addMessage("Observation", "You encourage the patient to keep coughing forcefully to clear the airway.", "observation");
+          }
         } else if (sc.chokingType === "complete") {
           addMessage("Observation", "Patient cannot speak or produce an effective cough — complete airway obstruction.", "emergency", true);
         } else {
@@ -1083,9 +1110,9 @@
           addMessage("Observation", "Roll the patient flat (supine) onto a firm surface before starting chest compressions.", "observation");
         } else {
           f.cprStarted = true;
-          addMessage("Team", sc.isCardiacArrest
+          addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
             ? "High-quality CPR initiated (30:2 at 100–120/min, 5–6 cm depth, full chest recoil)."
-            : "Patient has a palpable pulse — chest compressions are not indicated.", sc.isCardiacArrest ? "team" : "observation");
+            : "Patient has a palpable pulse — chest compressions are not indicated.", (sc.isCardiacArrest || state.dynamicArrest) ? "team" : "observation");
         }
         break;
       case "team_take_cpr":
@@ -1093,10 +1120,36 @@
           addMessage("Observation", "Patient must be supine on a firm surface for chest compressions.", "observation");
         } else {
           f.cprStarted = true;
-          addMessage("Team", sc.isCardiacArrest
+          addMessage("Team", ((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest)
             ? "Teammate takes over chest compressions cleanly. Your hands are free."
-            : "Patient has a palpable pulse — chest compressions are not indicated.", sc.isCardiacArrest ? "team" : "observation");
+            : "Patient has a palpable pulse — chest compressions are not indicated.", ((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest) ? "team" : "observation");
         }
+        break;
+      case "shock_patient":
+        if (!f.aedApplied) {
+          addMessage("Observation", "AED pads are not attached yet — apply the AED from the Kit first.", "observation");
+        } else if (!((sc.isCardiacArrest || state.dynamicArrest) || state.dynamicArrest)) {
+          addMessage("Observation", "AED analyzing... 'No shock advised.' Patient is not in cardiac arrest.", "observation");
+        } else {
+          state.aedAnalyzeCount = (state.aedAnalyzeCount || 0) + 1;
+          const noShockLimit = sc.aedNoShockCount || 0;
+          if (state.aedAnalyzeCount <= noShockLimit) {
+            state.standClearAdvised = false;
+            addMessage("Observation", "AED analyzing rhythm (cycle " + state.aedAnalyzeCount + ")... 'No shock advised. Resume CPR immediately.'", "observation");
+          } else if (!state.standClearAdvised) {
+            f.shockDelivered = true;
+            f.shockWithoutClear = true;
+            addMessage("Observation", "Shock delivered without advising everyone to stand clear! Always call 'Stand clear' and check that nobody is touching the patient before pressing Shock.", "emergency", true);
+          } else {
+            f.shockDelivered = true;
+            state.standClearAdvised = false;
+            addMessage("Team", "Everyone is clear — 'Shock advised!' Shock delivered cleanly. Resuming CPR immediately.", "team");
+          }
+        }
+        break;
+      case "advise_stand_clear":
+        state.standClearAdvised = true;
+        addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
         break;
 
 
@@ -1104,35 +1157,35 @@
       case "check_pulse_carotid":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
-        addMessage("Observation", sc.isCardiacArrest
+        addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Carotid pulse: Absent."
           : "Carotid pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
         break;
       case "check_pulse_radial_rh":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
-        addMessage("Observation", sc.isCardiacArrest
+        addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Right radial pulse: Absent."
           : "Right radial pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
         break;
       case "check_pulse_radial_lh":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
-        addMessage("Observation", sc.isCardiacArrest
+        addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Left radial pulse: Absent."
           : "Left radial pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
         break;
       case "check_pulse_pedal":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
-        addMessage("Observation", sc.isCardiacArrest
+        addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Pedal pulses: Absent."
           : "Pedal pulses: Present bilaterally, " + state.liveVitals.hr + " bpm.", "observation");
         break;
       case "check_pulse_distal":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
-        if (sc.isCardiacArrest) {
+        if ((sc.isCardiacArrest || state.dynamicArrest)) {
           addMessage("Observation", "Distal pulse: Absent.", "observation");
         } else if (f.tourniquetApplied) {
           addMessage("Observation", "Distal pulse below tourniquet: Absent.", "observation");
@@ -1154,7 +1207,7 @@
           "Secondary Survey Vital Signs:\n" +
           "• GCS: " + getGcsDisplay(sc) + "\n" +
           "• RR: " + state.liveVitals.rr + " /min\n" +
-          "• SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + coNote + "\n" +
+          "• SpO2: " + ((sc.isCardiacArrest || state.dynamicArrest) ? "0%" : state.liveVitals.spo2 + "%") + coNote + "\n" +
           "• Pulse (HR): " + state.liveVitals.hr + " bpm\n" +
           "• Pupils: " + sc.vitals.pupils + "\n" +
           "• Skin: " + state.liveVitals.skin,
@@ -1233,6 +1286,14 @@
         }
         break;
       }
+      case "provide_rescue_breaths":
+        if (state.position === "prone") {
+          addMessage("Observation", "Cannot deliver effective rescue breaths while patient is prone. Roll patient supine first.", "observation");
+        } else {
+          f.rescueBreathsGiven = true;
+          addMessage("Observation", "You seal the barrier/pocket mask and deliver 2 controlled rescue breaths (1 second each) with visible chest rise." + (state.o2Flow !== "Off" ? " Supplemental O2 flowing at " + state.o2Flow + "." : ""), "observation");
+        }
+        break;
 
       // 8. Bleeding & Trauma (Direct Pressure + Contaminated Gloves PPE Rule!)
       case "direct_pressure":
@@ -1475,6 +1536,14 @@
 
     const sc = getActiveScenario();
     const f = state.flags;
+    if (state.kitAvailable === false) {
+      addMessage("Observation", "The First Aid Kit and AED have not arrived on scene yet — continue equipment-free care until your coworker brings them.", "observation");
+      advanceTurnEvents("kit_wait");
+      updateGameHeader();
+      renderHints();
+      saveSession();
+      return;
+    }
     const left = state.kitCounts[item.id] ?? item.qty;
 
     if (item.consumable && left <= 0) {
@@ -1499,7 +1568,7 @@
         const coCaution = isCoOrSmokeScenario(sc)
           ? " Caution: Pulse oximetry can read falsely high with CO or toxic smoke inhalation (carboxyhemoglobin) — rely on clinical signs and high-flow O2."
           : "";
-        addMessage("Observation", "Digital Pulse Oximeter clipped to finger. Live readout active in top status bar (SpO2: " + (sc.isCardiacArrest ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + (sc.isCardiacArrest ? "0" : state.liveVitals.hr) + ")." + coCaution, "observation");
+        addMessage("Observation", "Digital Pulse Oximeter clipped to finger. Live readout active in top status bar (SpO2: " + ((sc.isCardiacArrest || state.dynamicArrest) ? "0%" : state.liveVitals.spo2 + "%") + ", HR: " + ((sc.isCardiacArrest || state.dynamicArrest) ? "0" : state.liveVitals.hr) + ")." + coCaution, "observation");
         break;
       }
       case "kit_nrb_apply":
@@ -1527,7 +1596,7 @@
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
         } else {
           f.aedApplied = true;
-          addMessage("Team", sc.isCardiacArrest
+          addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
             ? "AED pads applied to bare chest. Analyzing... 'Shock Advised — Stand Clear.' Shock delivered."
             : "AED pads applied. Analyzing... 'No Shock Advised.'", "team");
         }
@@ -1970,8 +2039,11 @@
     if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
       gradeItem("Severe hemorrhage / crush controlled with tourniquet", f.tourniquetApplied && f.bleedControlled, 12, "Arterial soak-through or severe crush injury requires prompt tourniquet application from the Kit.");
     }
-    if (sc.isCardiacArrest) {
-      gradeItem("Immediate CPR & AED initiated", f.cprStarted && f.aedApplied, 20, "Witnessed cardiac arrest requires immediate high-quality CPR and AED.");
+    if ((sc.isCardiacArrest || state.dynamicArrest)) {
+      gradeItem("Immediate CPR & AED initiated", f.cprStarted && f.aedApplied, 20, "Cardiac arrest requires immediate high-quality CPR and AED.");
+      if (f.shockWithoutClear) {
+        gradeItem("Advised 'Stand Clear' before delivering AED shock", false, 10, "Always advise everyone to stand clear and verify no one is touching the patient before shocking.");
+      }
     }
     if (sc.meds.glucoseIndicated) {
       gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Hypoglycemic patients need oral glucose (if unresponsive, place 3/4-prone and put glucose in the lower cheek pocket while monitoring the airway).");

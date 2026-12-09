@@ -574,6 +574,34 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "shock_patient",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Shock patient",
+    "aliases": [
+      "shock",
+      "shock patient",
+      "deliver shock",
+      "aed shock",
+      "defibrillate",
+      "analyze"
+    ]
+  },
+  {
+    "id": "advise_stand_clear",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Advise stand clear of patient",
+    "aliases": [
+      "stand clear",
+      "clear",
+      "everyone clear",
+      "advise stand clear",
+      "don't touch",
+      "aed clear"
+    ]
+  },
+  {
     "id": "check_pulse_carotid",
     "cat": "Physical Assessment & Vitals",
     "minLevel": 1,
@@ -917,6 +945,20 @@ window.COMMAND_CATALOG = [
       "15 lpm",
       "15lpm",
       "high flow"
+    ]
+  },
+  {
+    "id": "provide_rescue_breaths",
+    "cat": "Oxygen",
+    "minLevel": 1,
+    "label": "Provide rescue breaths",
+    "aliases": [
+      "rescue breaths",
+      "provide rescue breaths",
+      "ventilate",
+      "give breaths",
+      "2 breaths",
+      "pocket mask breaths"
     ]
   },
   {
