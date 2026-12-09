@@ -1104,18 +1104,6 @@
           addMessage("Observation", "No complete foreign-body airway obstruction is present.", "observation");
         }
         break;
-      case "blow_flow_show_know":
-        if (state.position === "prone") {
-          addMessage("Observation", "Cannot deliver effective ventilations while prone. Roll patient supine first.", "observation");
-        } else if (state.kitAvailable === false) {
-          f.bvmDone = true;
-          addMessage("Observation", "Blow, Show, Know complete (no O2 cylinder on scene yet — Flow unavailable): pocket mask sealed and visible chest rise confirmed on room air.", "observation");
-        } else {
-          f.bvmDone = true;
-          if (state.o2Flow === "Off") state.o2Flow = "10 LPM";
-          addMessage("Observation", "Blow, Flow, Show, Know complete: seal verified with supplemental O2 flowing at " + state.o2Flow + " and visible chest rise confirmed.", "observation");
-        }
-        break;
       case "start_cpr":
         if (state.position !== "supine") {
           addMessage("Observation", "Roll the patient flat (supine) onto a firm surface before starting chest compressions.", "observation");
@@ -1303,7 +1291,11 @@
           addMessage("Observation", "Cannot deliver effective rescue breaths while patient is prone. Roll patient supine first.", "observation");
         } else {
           f.rescueBreathsGiven = true;
-          addMessage("Observation", "You seal the barrier/pocket mask and deliver 2 controlled rescue breaths (1 second each) with visible chest rise." + (state.o2Flow !== "Off" ? " Supplemental O2 flowing at " + state.o2Flow + "." : ""), "observation");
+          f.bvmDone = true;
+          const flowNote = state.o2Flow !== "Off"
+            ? " Supplemental O2 flowing at " + state.o2Flow + "."
+            : (state.kitAvailable === false ? " (Room air — O2 cylinder not on scene yet.)" : " (Room air — O2 flow is currently Off.)");
+          addMessage("Observation", "You seal the barrier/pocket mask and deliver 2 controlled rescue breaths (1 second each) — visible chest rise and fall confirmed." + flowNote, "observation");
         }
         break;
 

@@ -533,22 +533,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "blow_flow_show_know",
-    "cat": "Airway & Breathing",
-    "minLevel": 3,
-    "label": "Blow, Flow, Show, Know (ventilate \u2014 10 LPM)",
-    "aliases": [
-      "blow",
-      "flow",
-      "show",
-      "know",
-      "ventilate",
-      "rescue breaths",
-      "pocket mask",
-      "10 lpm"
-    ]
-  },
-  {
     "id": "start_cpr",
     "cat": "Airway & Breathing",
     "minLevel": 1,
