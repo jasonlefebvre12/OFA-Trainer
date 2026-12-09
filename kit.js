@@ -1,4 +1,4 @@
-// WorkSafeBC OFA Level 3 — First Aid Kit Inventory & Actions
+// WorkSafeBC OFA Level 3 — First Aid Kit Inventory & Actions (WorkSafeBC 2024 Aligned)
 // Edit quantities or items here without touching the clinical engine or scenarios.
 
 window.KIT_CATEGORIES = [
@@ -608,6 +608,53 @@ window.KIT_ITEMS = [
           "diabetic",
           "hypoglycemia",
           "dex4"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kit_naloxone",
+    "cat": "Medical & Diagnostics",
+    "name": "Naloxone Nasal Spray (Narcan)",
+    "qty": 2,
+    "minLevel": 1,
+    "consumable": true,
+    "actions": [
+      {
+        "id": "kit_naloxone_give",
+        "label": "Administer",
+        "style": "primary",
+        "aliases": [
+          "naloxone",
+          "narcan",
+          "opioid",
+          "overdose",
+          "fentanyl",
+          "nasal spray"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kit_epipen",
+    "cat": "Medical & Diagnostics",
+    "name": "Epinephrine Auto-Injector",
+    "qty": 2,
+    "minLevel": 1,
+    "consumable": true,
+    "actions": [
+      {
+        "id": "kit_epipen_give",
+        "label": "Administer",
+        "style": "primary",
+        "aliases": [
+          "epipen",
+          "epinephrine",
+          "auto-injector",
+          "autoinjector",
+          "anaphylaxis",
+          "allergic reaction",
+          "bee sting"
         ]
       }
     ]

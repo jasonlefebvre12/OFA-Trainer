@@ -402,6 +402,21 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "move_comfort",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 1,
+    "label": "Move patient: Position of comfort",
+    "aliases": [
+      "move comfort",
+      "position of comfort",
+      "semi-sitting",
+      "semi sitting",
+      "upright",
+      "sit up",
+      "ease of breathing"
+    ]
+  },
+  {
     "id": "open_airway",
     "cat": "Airway & Breathing",
     "minLevel": 3,
@@ -478,6 +493,43 @@ window.COMMAND_CATALOG = [
       "wipe",
       "finger sweep",
       "vomit"
+    ]
+  },
+  {
+    "id": "encourage_cough",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Encourage coughing",
+    "aliases": [
+      "cough",
+      "encourage coughing",
+      "choking",
+      "partial obstruction"
+    ]
+  },
+  {
+    "id": "back_blows",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Deliver back blows",
+    "aliases": [
+      "back blows",
+      "choking",
+      "obstruction",
+      "five back blows"
+    ]
+  },
+  {
+    "id": "ab_thrusts",
+    "cat": "Airway & Breathing",
+    "minLevel": 1,
+    "label": "Deliver abdominal / chest thrusts",
+    "aliases": [
+      "abdominal thrusts",
+      "chest thrusts",
+      "heimlich",
+      "choking",
+      "obstruction"
     ]
   },
   {
@@ -640,6 +692,20 @@ window.COMMAND_CATALOG = [
       "deadly bleed",
       "sweep",
       "check bleeding"
+    ]
+  },
+  {
+    "id": "check_medicalert",
+    "cat": "Physical Assessment & Vitals",
+    "minLevel": 1,
+    "label": "Check for MedicAlert ID",
+    "aliases": [
+      "medicalert",
+      "medic alert",
+      "bracelet",
+      "necklace",
+      "medical id",
+      "tag"
     ]
   },
   {
@@ -893,6 +959,61 @@ window.COMMAND_CATALOG = [
       "shower",
       "acid",
       "chemical burn"
+    ]
+  },
+  {
+    "id": "cool_burn",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Cool thermal burn",
+    "aliases": [
+      "cool burn",
+      "thermal burn",
+      "water",
+      "scald",
+      "steam",
+      "flash burn",
+      "burn"
+    ]
+  },
+  {
+    "id": "cover_chest_wound",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 2,
+    "label": "Cover open chest wound",
+    "aliases": [
+      "chest wound",
+      "open chest",
+      "sucking chest",
+      "pneumothorax",
+      "cover chest"
+    ]
+  },
+  {
+    "id": "stabilize_impaled",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Stabilize impaled object",
+    "aliases": [
+      "impaled",
+      "embedded",
+      "stabilize object",
+      "penetrating",
+      "object"
+    ]
+  },
+  {
+    "id": "package_amputation",
+    "cat": "Bleeding & Trauma",
+    "minLevel": 1,
+    "label": "Package amputated part",
+    "aliases": [
+      "amputation",
+      "amputated",
+      "severed",
+      "finger",
+      "hand",
+      "limb"
     ]
   },
   {
@@ -1302,6 +1423,20 @@ window.COMMAND_CATALOG = [
       "side lying",
       "overdose",
       "vomit"
+    ]
+  },
+  {
+    "id": "fore_aft_lift",
+    "cat": "Transport & Packaging",
+    "minLevel": 2,
+    "label": "Perform fore-and-aft lift",
+    "aliases": [
+      "fore and aft",
+      "fore-and-aft",
+      "lift",
+      "carry",
+      "basket stretcher",
+      "seated lift"
     ]
   },
   {

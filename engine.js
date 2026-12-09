@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Clinical Engine (WorkSafeBC 2024 Aligned Build)
+// WorkSafeBC OFA & Mine Rescue — Clinical Engine (WorkSafeBC 2024 Full Interventions Build)
 (function () {
   "use strict";
 
@@ -257,6 +257,18 @@
         unnecessaryTourniquet: false,
         woundDressed: false,
         chemicalFlushed: false,
+        burnCooled: false,
+        nonOcclusiveGauzeReady: false,
+        chestWoundCovered: false,
+        impaledStabilized: false,
+        amputationPackaged: false,
+        medicAlertChecked: false,
+        naloxoneGiven: false,
+        epipenGiven: false,
+        coughEncouraged: false,
+        backBlowsDone: false,
+        abThrustsDone: false,
+        foreAftLiftDone: false,
         blanketApplied: false,
         comfortPillow: false,
         pillowWarning: false,
@@ -944,6 +956,16 @@
           addMessage("Observation", "Patient rolled into the side-lying recovery position.", "observation");
         }
         break;
+      case "move_comfort":
+        if (sc.cSpineRequired) {
+          f.cSpineBroken = true;
+          addMessage("Observation", "Patient moved into a seated/upright position despite suspected spinal trauma.", "emergency", true);
+        } else {
+          addMessage("Observation", "Patient positioned semi-sitting / upright in a position of comfort to ease breathing.", "observation");
+        }
+        state.position = "seated";
+        markBigMove();
+        break;
 
       // 5. Airway & Breathing
       case "open_airway":
@@ -1013,6 +1035,38 @@
           }
         } else {
           addMessage("Observation", "Mouth checked and cleared — no secretions or obstructions present.", "observation");
+        }
+        break;
+      case "encourage_cough":
+        f.coughEncouraged = true;
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unresponsive and unable to cough.", "observation");
+        } else if (sc.chokingType === "partial") {
+          addMessage("Observation", "You encourage the patient to keep coughing forcefully to clear the airway.", "observation");
+        } else if (sc.chokingType === "complete") {
+          addMessage("Observation", "Patient cannot speak or produce an effective cough — complete airway obstruction.", "emergency", true);
+        } else {
+          addMessage("Observation", "Patient coughs lightly; airway remains clear.", "observation");
+        }
+        break;
+      case "back_blows":
+        f.backBlowsDone = true;
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unresponsive — back blows are for conscious foreign-body obstructions.", "observation");
+        } else if (sc.chokingType === "complete") {
+          addMessage("Observation", "You support the patient's upper body and deliver 5 firm back blows between the shoulder blades.", "observation");
+        } else {
+          addMessage("Observation", "No complete foreign-body airway obstruction is present.", "observation");
+        }
+        break;
+      case "ab_thrusts":
+        f.abThrustsDone = true;
+        if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+          addMessage("Observation", "Patient is unresponsive — lay supine and begin chest compressions if obstructed.", "observation");
+        } else if (sc.chokingType === "complete") {
+          addMessage("Observation", "You deliver 5 firm inward-and-upward abdominal thrusts (or chest thrusts if required).", "observation");
+        } else {
+          addMessage("Observation", "No complete foreign-body airway obstruction is present.", "observation");
         }
         break;
       case "blow_flow_show_know":
@@ -1111,6 +1165,16 @@
         f.rbsDone = true;
         addMessage("Observation", "Rapid Body Search (RBS): " + sc.rbsFindings, "observation");
         break;
+      case "check_medicalert":
+        f.medicAlertChecked = true;
+        if (sc.medicAlert) {
+          addMessage("Observation", "MedicAlert ID check: " + sc.medicAlert, "observation");
+        } else if (sc.meds && sc.meds.glucoseIndicated) {
+          addMessage("Observation", "MedicAlert ID check: Wrist bracelet found indicating Insulin-Dependent Diabetes.", "observation");
+        } else {
+          addMessage("Observation", "MedicAlert ID check: Wrists, neck, and pockets checked — no medical alert tags found.", "observation");
+        }
+        break;
       case "head_to_toe":
         checkSecondaryOrder(sc);
         f.headToToeDone = true;
@@ -1205,6 +1269,34 @@
         addMessage("Observation", sc.id === "s9_battery_acid"
           ? "Continuous copious water irrigation initiated at the eyewash/shower (flushing left eye inner-to-outer and forearm for 15–20 minutes) while removing the acid-soaked sleeve."
           : "Area irrigated thoroughly with clean water/saline.", "observation");
+        break;
+      case "cool_burn":
+        f.burnCooled = true;
+        addMessage("Observation", "Cool water applied continuously over the burned area to reduce heat, swelling, and pain.", "observation");
+        break;
+      case "cover_chest_wound":
+        if (state.position === "prone") {
+          addMessage("Observation", "Anterior chest is not accessible while patient is prone.", "observation");
+        } else if (!f.nonOcclusiveGauzeReady) {
+          addMessage("Observation", "You need to select a sterile gauze dressing from the Kit before covering the open chest wound.", "observation");
+        } else {
+          f.chestWoundCovered = true;
+          f.woundDressed = true;
+          addMessage("Observation", "You cover the open chest wound with the sterile gauze dressing, leaving one side unsealed so air can escape.", "observation");
+        }
+        break;
+      case "stabilize_impaled":
+        if (!f.padApplied && !f.nonOcclusiveGauzeReady) {
+          addMessage("Observation", "Select dressings or gauze from the Kit before stabilizing the impaled object.", "observation");
+        } else {
+          f.impaledStabilized = true;
+          f.woundDressed = true;
+          addMessage("Observation", "You leave the impaled object in place, pack bulky dressings around its base to prevent movement, and secure them without pressing on the object.", "observation");
+        }
+        break;
+      case "package_amputation":
+        f.amputationPackaged = true;
+        addMessage("Observation", "You gently brush away gross debris, wrap the amputated part in moist sterile gauze, seal it in a waterproof bag, place it on ice/cold pack, and label it with the date and time.", "observation");
         break;
       case "assist_meds":
         if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
@@ -1349,6 +1441,17 @@
         markBigMove();
         addMessage("Team", "Patient packaged in the recovery (side-lying) position on board / stretcher with straps secured.", "team");
         break;
+      case "fore_aft_lift":
+        f.foreAftLiftDone = true;
+        if (sc.cSpineRequired) {
+          f.cSpineBroken = true;
+          addMessage("Observation", "Fore-and-aft lift performed on a patient with suspected spinal trauma — spinal alignment was not maintained.", "emergency", true);
+        } else {
+          f.packaged = true;
+          markBigMove();
+          addMessage("Team", "With a teammate scooping under the knees and you reaching under the arms to grasp opposite wrists from behind, you smoothly lift and transfer the patient into the basket stretcher.", "team");
+        }
+        break;
       case "handover_ems":
         f.handoverDone = true;
         addMessage("Dispatch", "Paramedics receive your handover report (MOI, LOC, vitals, interventions, SDS/gas exposure) and assume care.", "dispatch");
@@ -1484,16 +1587,23 @@
       case "kit_ab_pad_use":
       case "kit_comp_4_use":
       case "kit_comp_6_use":
+        f.padApplied = true;
+        addMessage("Observation",
+          item.name + " selected and placed.",
+          "observation");
+        break;
       case "kit_gauze_3_use":
       case "kit_gauze_4_use":
         f.padApplied = true;
+        f.nonOcclusiveGauzeReady = true;
         addMessage("Observation",
-          item.name + " placed over the wound.",
+          item.name + " selected from the Kit and ready to apply.",
           "observation");
         break;
       case "kit_non_adh_use":
         f.woundDressed = true;
-        addMessage("Observation", "Non-adherent dressing placed gently over the burn/abrasion site.", "observation");
+        f.nonOcclusiveGauzeReady = true;
+        addMessage("Observation", "Non-adherent dressing selected from the Kit and ready to apply.", "observation");
         break;
       case "kit_roll_2_wrap":
       case "kit_roll_3_wrap":
@@ -1550,6 +1660,22 @@
           addMessage("Observation", sc.meds.glucoseIndicated
             ? sc.meds.response
             : "Patient is not hypoglycemic; oral glucose is not indicated here.", "observation");
+        }
+        break;
+      case "kit_naloxone_give":
+        f.naloxoneGiven = true;
+        if (sc.meds && sc.meds.naloxoneIndicated) {
+          addMessage("Observation", sc.meds.naloxoneResponse || "Naloxone nasal spray administered. Over the next couple of minutes, respiratory drive begins to improve.", "observation");
+        } else {
+          addMessage("Observation", "Naloxone nasal spray administered. No immediate change in respiratory effort or responsiveness.", "observation");
+        }
+        break;
+      case "kit_epipen_give":
+        f.epipenGiven = true;
+        if (sc.meds && sc.meds.epipenIndicated) {
+          addMessage("Observation", sc.meds.epipenResponse || "Epinephrine auto-injector pressed firmly into the mid-outer thigh and held until activated. Airway tightness and wheezing begin to ease.", "observation");
+        } else {
+          addMessage("Observation", "Epinephrine auto-injector administered into the mid-outer thigh.", "observation");
         }
         break;
       case "kit_penlight_check":
@@ -1849,6 +1975,12 @@
     }
     if (sc.meds.glucoseIndicated) {
       gradeItem("Oral glucose administered safely", f.glucoseGiven && !f.unsafeGlucose, 10, "Hypoglycemic patients need oral glucose (if unresponsive, place 3/4-prone and put glucose in the lower cheek pocket while monitoring the airway).");
+    }
+    if (sc.meds && sc.meds.naloxoneIndicated) {
+      gradeItem("Naloxone administered for suspected opioid overdose", f.naloxoneGiven, 12, "Suspected opioid overdose with respiratory depression requires Naloxone from the Kit alongside airway/ventilation support.");
+    }
+    if (sc.meds && sc.meds.epipenIndicated) {
+      gradeItem("Epinephrine auto-injector administered for anaphylaxis", f.epipenGiven, 12, "Anaphylactic shock requires prompt Epinephrine auto-injector administration from the Kit.");
     }
     if (sc.gases.suspected.length && !sc.gases.suspected[0].startsWith("None")) {
       gradeItem("Mine gases / SDS hazards checked", f.gasesChecked || f.sdsChecked || f.ppeGasMonitor, 8, "Check personal gas monitor readings and SDS on gas/chemical scenes.");
