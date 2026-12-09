@@ -563,14 +563,16 @@ window.COMMAND_CATALOG = [
     "id": "shock_patient",
     "cat": "Airway & Breathing",
     "minLevel": 1,
-    "label": "Shock patient",
+    "label": "Analyze / Shock patient",
     "aliases": [
+      "analyze",
+      "analyse",
       "shock",
+      "analyze shock",
       "shock patient",
       "deliver shock",
       "aed shock",
-      "defibrillate",
-      "analyze"
+      "defibrillate"
     ]
   },
   {

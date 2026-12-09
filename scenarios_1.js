@@ -311,7 +311,8 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "newTeamCount": 6,
       "bringsKit": true,
       "message": "Your coworkers and the rest of the mine rescue team burst into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies and backup are now available."
-    }
+    },
+    "roscAfterShocks": 2
   },
   {
     "id": "s15_opioid_od",

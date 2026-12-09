@@ -186,6 +186,9 @@
       coughRelievedTurn: -1,
       cprRounds: 0,
       aedAnalyzeCount: 0,
+      aedShocksDelivered: 0,
+      aedPhase: "off",
+      roscAchieved: false,
       standClearAdvised: false,
       position: startPos,
       teamCount: sc.startingTeam || 3,
@@ -1115,7 +1118,20 @@
         } else if (sc.isCardiacArrest || state.dynamicArrest) {
           f.cprStarted = true;
           state.cprRounds = (state.cprRounds || 0) + 1;
-          addMessage("Team", "Round " + state.cprRounds + ": 30 high-quality chest compressions delivered (100–120/min, 5–6 cm depth, full chest recoil).", "team");
+          if (sc.roscAfterShocks && (state.aedShocksDelivered || 0) >= sc.roscAfterShocks && !state.roscAchieved) {
+            state.roscAchieved = true;
+            state.dynamicArrest = false;
+            state.aedPhase = "rosc";
+            state.liveVitals.hr = 76;
+            state.liveVitals.rr = 10;
+            state.liveVitals.spo2 = 91;
+            addMessage("Observation", "Round " + state.cprRounds + ": During compressions, the patient groans softly and takes a spontaneous breath! Pause compressions — check carotid pulse and breathing, maintain airway/O2, and prepare for rapid transport.", "observation");
+          } else if (f.aedApplied && state.aedPhase === "cpr") {
+            state.aedPhase = "awaiting_clear_analyze";
+            addMessage("Team", "Round " + state.cprRounds + ": 30 high-quality chest compressions delivered (100–120/min, 5–6 cm depth, full chest recoil). After 2 minutes of CPR, AED prompts: 'Don't touch patient. Analyzing.'", "team");
+          } else {
+            addMessage("Team", "Round " + state.cprRounds + ": 30 high-quality chest compressions delivered (100–120/min, 5–6 cm depth, full chest recoil).", "team");
+          }
         } else {
           addMessage("Observation", "Patient has a palpable pulse — chest compressions are not indicated.", "observation");
         }
@@ -1134,21 +1150,35 @@
         if (!f.aedApplied) {
           addMessage("Observation", "AED pads are not attached yet — apply the AED from the Kit first.", "observation");
         } else if (!(sc.isCardiacArrest || state.dynamicArrest)) {
-          addMessage("Observation", "AED analyzing... 'No shock advised.' Patient is not in cardiac arrest.", "observation");
-        } else {
-          state.aedAnalyzeCount = (state.aedAnalyzeCount || 0) + 1;
-          const noShockLimit = sc.aedNoShockCount || 0;
-          if (state.aedAnalyzeCount <= noShockLimit) {
-            state.standClearAdvised = false;
-            addMessage("Observation", "AED analyzing rhythm (cycle " + state.aedAnalyzeCount + ")... 'No shock advised. Resume CPR immediately.'", "observation");
-          } else if (!state.standClearAdvised) {
+          addMessage("Observation", "AED: 'Don't touch patient. Analyzing... No shock advised.' Patient has a pulse and is not in cardiac arrest.", "observation");
+        } else if (state.aedPhase === "awaiting_clear_shock") {
+          if (!state.standClearAdvised) {
             f.shockDelivered = true;
             f.shockWithoutClear = true;
-            addMessage("Observation", "Shock delivered without advising everyone to stand clear! Always call 'Stand clear' and check that nobody is touching the patient before pressing Shock.", "emergency", true);
+            state.aedShocksDelivered = (state.aedShocksDelivered || 0) + 1;
+            state.aedPhase = "cpr";
+            addMessage("Observation", "Shock delivered WITHOUT advising everyone to stand clear! Always call 'Stand clear' before pressing the flashing shock button. AED: 'Shock delivered. Start CPR.'", "emergency", true);
           } else {
             f.shockDelivered = true;
             state.standClearAdvised = false;
-            addMessage("Team", "Everyone is clear — 'Shock advised!' Shock delivered cleanly. Resuming CPR immediately.", "team");
+            state.aedShocksDelivered = (state.aedShocksDelivered || 0) + 1;
+            state.aedPhase = "cpr";
+            addMessage("Team", "Everyone is clear — flashing shock button pressed. AED: 'Shock delivered (Shock " + state.aedShocksDelivered + "). Start CPR.'", "team");
+          }
+        } else {
+          if (!state.standClearAdvised) {
+            addMessage("Observation", "AED: 'Motion detected — don't touch patient!' Advise everyone to stand clear before analyzing rhythm.", "emergency", true);
+          } else {
+            state.standClearAdvised = false;
+            state.aedAnalyzeCount = (state.aedAnalyzeCount || 0) + 1;
+            const noShockLimit = sc.aedNoShockCount || 0;
+            if (state.aedAnalyzeCount <= noShockLimit) {
+              state.aedPhase = "cpr";
+              addMessage("Observation", "AED: 'Analyzing... No shock advised. Start CPR.'", "observation");
+            } else {
+              state.aedPhase = "awaiting_clear_shock";
+              addMessage("Team", "AED: 'Shock advised. Don't touch patient. Press flashing shock button.' (Advise stand clear, then press Analyze / Shock patient.)", "team");
+            }
           }
         }
         break;
@@ -1605,9 +1635,13 @@
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
         } else {
           f.aedApplied = true;
-          addMessage("Team", (sc.isCardiacArrest || state.dynamicArrest)
-            ? "AED powered on and pads applied to bare, dry chest. Ready to analyze rhythm — advise everyone to stand clear and use 'Shock patient' to analyze/shock."
-            : "AED powered on and pads applied to bare chest. Analyzing... 'No shock advised.'", "team");
+          state.standClearAdvised = false;
+          if (sc.isCardiacArrest || state.dynamicArrest) {
+            state.aedPhase = "awaiting_clear_analyze";
+            addMessage("Team", "AED powered on and pads applied to bare, dry chest. AED: 'Don't touch patient. Analyzing.'", "team");
+          } else {
+            addMessage("Team", "AED powered on and pads applied to bare chest. AED: 'No shock advised.'", "team");
+          }
         }
         break;
       case "kit_bvm_use":
