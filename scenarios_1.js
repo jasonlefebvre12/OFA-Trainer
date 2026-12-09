@@ -304,7 +304,14 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "response": "No patient medications."
     },
     "merpMessage": "You direct the fellow coworkers to run for the First Aid Kit and AED, and to contact the LPO immediately to activate MERP and get mine rescue backup en route.",
-    "kitDelayedUntilCprRounds": 2
+    "startingTeam": 1,
+    "teamArrival": {
+      "trigger": "cprRounds",
+      "value": 2,
+      "newTeamCount": 6,
+      "bringsKit": true,
+      "message": "Your coworkers and the rest of the mine rescue team burst into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies and backup are now available."
+    }
   },
   {
     "id": "s15_opioid_od",

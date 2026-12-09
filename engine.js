@@ -188,7 +188,9 @@
       aedAnalyzeCount: 0,
       standClearAdvised: false,
       position: startPos,
-      teamCount: 3,
+      teamCount: sc.startingTeam || 3,
+      merpCalledTurn: -1,
+      teamArrived: false,
       o2TankOpen: false,
       o2Flow: "Off",
       o2Device: "none",
@@ -650,11 +652,6 @@
     const sc = getActiveScenario();
     const f = state.flags;
 
-    if (state.turn === 4 && state.teamCount < 6) {
-      state.teamCount = 6;
-      addMessage("Team", "Mine rescue backup crew arrives on scene (Team size now 6+). Extra hands available for packaging, spine board, and equipment.", "team");
-    }
-
     if (sc.delayedArrestOnCough && state.coughRelievedTurn > 0 && !state.dynamicArrest && state.turn >= state.coughRelievedTurn + 1) {
       state.dynamicArrest = true;
       state.position = "supine";
@@ -664,15 +661,22 @@
       addMessage("Observation", "Suddenly the patient's eyes roll back and he slumps forward unresponsive! A coworker helps ease him flat (supine) onto the breakroom floor — he is not breathing normally and appears pulseless.", "emergency", true);
     }
 
-    if (sc.kitDelayed && !state.kitAvailable) {
-      const neededRounds = sc.kitDelayedUntilCprRounds || 0;
-      const ready = neededRounds > 0
-        ? (state.dynamicArrest && (state.cprRounds || 0) >= neededRounds)
-        : (state.turn >= 4 || (state.dynamicArrest && state.turn >= state.coughRelievedTurn + 2));
-      if (ready) {
-        state.kitAvailable = true;
-        state.teamCount = 6;
-        addMessage("Team", "Your coworkers and the rest of the mine rescue team burst into the breakroom with the First Aid Kit, oxygen, and AED! Kit supplies and backup are now available.", "team");
+    // Scenario-driven team & kit arrival (no global hardcoded turn-4 trigger)
+    if (sc.teamArrival && !state.teamArrived) {
+      const ta = sc.teamArrival;
+      let shouldArrive = false;
+      if (ta.trigger === "cprRounds") {
+        shouldArrive = state.dynamicArrest && (state.cprRounds || 0) >= (ta.value || 2);
+      } else if (ta.trigger === "merp") {
+        shouldArrive = state.merpCalledTurn >= 0 && state.turn >= state.merpCalledTurn + (ta.delay || 3);
+      } else if (ta.trigger === "turn") {
+        shouldArrive = state.turn >= (ta.value || 4);
+      }
+      if (shouldArrive) {
+        state.teamArrived = true;
+        if (ta.newTeamCount) state.teamCount = ta.newTeamCount;
+        if (ta.bringsKit) state.kitAvailable = true;
+        addMessage("Team", ta.message || "Mine rescue backup crew arrives on scene.", "team");
       }
     }
 
@@ -872,6 +876,7 @@
         break;
       case "call_merp":
         f.merpCalled = true;
+        if (state.merpCalledTurn < 0) state.merpCalledTurn = state.turn;
         addMessage("Dispatch", sc.merpMessage || "MERP activated. Mine Rescue backup, ambulance, and AED/trauma kit are en route to your location.", "dispatch");
         break;
 
