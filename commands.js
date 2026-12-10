@@ -156,6 +156,22 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "call_stars",
+    "cat": "Scene Safety & Survey",
+    "minLevel": 1,
+    "label": "Call STARS (Flight Medic / Medical Consult)",
+    "aliases": [
+      "stars",
+      "call stars",
+      "flight medic",
+      "medical control",
+      "consult",
+      "phone",
+      "help",
+      "air ambulance"
+    ]
+  },
+  {
     "id": "dont_move_intro",
     "cat": "Initial Contact & LOC",
     "minLevel": 1,
@@ -399,6 +415,21 @@ window.COMMAND_CATALOG = [
       "turn on side",
       "vomit",
       "drain airway"
+    ]
+  },
+  {
+    "id": "tilt_board_vomit",
+    "cat": "Positioning, C-Spine & Support",
+    "minLevel": 3,
+    "label": "Tilt / roll packaged board as a unit (drain airway)",
+    "aliases": [
+      "tilt board",
+      "roll board",
+      "packaged vomit",
+      "drain board",
+      "spine board tilt",
+      "unpackage",
+      "vomit board"
     ]
   },
   {
@@ -1467,6 +1498,36 @@ window.COMMAND_CATALOG = [
       "carry",
       "basket stretcher",
       "seated lift"
+    ]
+  },
+  {
+    "id": "check_ambulance",
+    "cat": "Transport & Packaging",
+    "minLevel": 1,
+    "label": "Check ambulance / EMS status & ETA",
+    "aliases": [
+      "ambulance",
+      "ems",
+      "eta",
+      "status",
+      "check ambulance",
+      "how far",
+      "bc ehs"
+    ]
+  },
+  {
+    "id": "rendezvous_ems",
+    "cat": "Transport & Packaging",
+    "minLevel": 1,
+    "label": "Rendezvous: Drive ETV down to meet ambulance",
+    "aliases": [
+      "rendezvous",
+      "drive down",
+      "meet ambulance",
+      "etv",
+      "golden hour",
+      "meet ems",
+      "drive"
     ]
   },
   {

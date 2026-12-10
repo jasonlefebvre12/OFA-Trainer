@@ -194,6 +194,23 @@
       teamCount: sc.startingTeam || 3,
       merpCalledTurn: -1,
       teamArrived: false,
+      emsEta: sc.emsEtaMinutes || 35,
+      expectedTransportOverride: "",
+      scheduledEvents: (function () {
+        if (!sc.randomEvents || !sc.randomEvents.length) return [];
+        const pool = sc.randomEvents.slice();
+        const picked = [];
+        pool.forEach((ev) => {
+          const chance = typeof ev.chance === "number" ? ev.chance : 1.0;
+          if (Math.random() <= chance) {
+            const minT = ev.minTurn || 3;
+            const maxT = ev.maxTurn || (minT + 4);
+            const triggerTurn = minT + Math.floor(Math.random() * (maxT - minT + 1));
+            picked.push(Object.assign({}, ev, { triggerTurn, fired: false }));
+          }
+        });
+        return picked;
+      })(),
       o2TankOpen: false,
       o2Flow: "Off",
       o2Device: "none",
@@ -304,6 +321,9 @@
         secondaryBeforePrimaryOrTransport: false,
         transportDecision: "",
         packaged: false,
+        boardTiltedForVomit: false,
+        starsCalled: false,
+        rendezvousDone: false,
         handoverDone: false
       },
       messages: []
@@ -474,6 +494,40 @@
     const sc = getActiveScenario();
     const f = state.flags;
     const suggestions = [];
+
+    // Countdown EMS ETA once MERP is activated
+    if (f.merpCalled && state.emsEta > 0) {
+      const step = f.rendezvousDone ? 6 : 3;
+      state.emsEta = Math.max(0, state.emsEta - step);
+    }
+
+    // Fire scenario-specific randomized events (including mild-to-RTC escalations)
+    if (state.scheduledEvents && state.scheduledEvents.length) {
+      state.scheduledEvents.forEach((ev) => {
+        if (!ev.fired && state.turn >= ev.triggerTurn) {
+          ev.fired = true;
+          if (ev.type === "vomit") {
+            state.vomitTriggered = true;
+            state.vomitingActive = true;
+            state.turnedSideForVomit = false;
+            f.boardTiltedForVomit = false;
+          } else if (ev.type === "arrest") {
+            state.dynamicArrest = true;
+            state.position = "supine";
+            state.liveVitals.hr = 0;
+            state.liveVitals.rr = 0;
+            state.liveVitals.spo2 = 0;
+          } else if (ev.type === "escalate_rtc") {
+            state.expectedTransportOverride = ev.newTransport || "load_and_go";
+            if (ev.hr) state.liveVitals.hr = ev.hr;
+            if (ev.rr) state.liveVitals.rr = ev.rr;
+            if (ev.spo2) state.liveVitals.spo2 = ev.spo2;
+            if (ev.skin) state.liveVitals.skin = ev.skin;
+          }
+          addMessage("Observation", ev.message, "emergency", true);
+        }
+      });
+    }
 
     if (state.vomitingActive) {
       if (!state.turnedSideForVomit) suggestions.push("move_recovery");
@@ -684,7 +738,7 @@
     }
 
     if (state.vomitingActive) {
-      const airwayIds = ["move_recovery", "move_side", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove"];
+      const airwayIds = ["move_recovery", "move_side", "tilt_board_vomit", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove"];
       if (!airwayIds.includes(actionId)) {
         state.vomitDelayTurns += 1;
         if (state.vomitDelayTurns >= 2) {
@@ -880,8 +934,29 @@
       case "call_merp":
         f.merpCalled = true;
         if (state.merpCalledTurn < 0) state.merpCalledTurn = state.turn;
-        addMessage("Dispatch", sc.merpMessage || "MERP activated. Mine Rescue backup, ambulance, and AED/trauma kit are en route to your location.", "dispatch");
+        addMessage("Dispatch", sc.merpMessage || "MERP activated. Mine Rescue backup, ambulance (ETA ~" + state.emsEta + " min), and AED/trauma kit are en route to your location.", "dispatch");
         break;
+      case "call_stars": {
+        f.starsCalled = true;
+        const advice = [];
+        if (state.vomitingActive) {
+          advice.push(f.packaged
+            ? "Airway first — tilt the packaged spine board as a unit onto its side immediately, suction/clear the mouth, and reassess ABCs."
+            : "Roll the patient onto their side immediately to drain the airway, suction/clear, and reassess ABCs.");
+        } else if (sc.isCardiacArrest || state.dynamicArrest) {
+          advice.push("Keep high-quality 30:2 chest compressions going with minimal pauses; follow AED voice prompts and call Stand Clear before every analysis and shock.");
+        } else {
+          if (sc.bleedType !== "none" && !f.bleedControlled) advice.push("Priority is hemorrhage control — direct pressure with a sterile pad, or tourniquet high and tight if arterial/crush.");
+          if (sc.isCopd && (state.o2Flow === "10 LPM" || state.o2Flow === "15 LPM")) advice.push("Watch respiratory drive on COPD — titrate O2 down to a nasal cannula (3–5 LPM) rather than shutting O2 off.");
+          else if (state.o2Flow === "Off" && state.liveVitals.spo2 < 94) advice.push("Patient is hypoxic (SpO2 " + state.liveVitals.spo2 + "%) — get supplemental oxygen flowing.");
+          if (sc.meds && sc.meds.epipenIndicated && !f.epipenGiven) advice.push("Anaphylaxis — administer Epinephrine auto-injector into the mid-outer thigh right away.");
+          if (sc.meds && sc.meds.naloxoneIndicated && !f.naloxoneGiven) advice.push("Suspected opioid overdose — support ventilations and administer Naloxone nasal spray.");
+          if (sc.goldenHour && !f.rendezvousDone) advice.push("This is a time-critical Golden Hour call — package and consider driving the ETV down to rendezvous with the ambulance.");
+        }
+        if (!advice.length) advice.push("Your primary interventions look solid. Keep monitoring ABCs, maintain warmth, and prepare a concise handover for EMS (ETA " + (f.merpCalled ? state.emsEta + " min" : "MERP not called yet") + ").");
+        addMessage("STARS Consult", "STARS Flight Medic on phone: "" + advice.join(" ") + """, "dispatch");
+        break;
+      }
 
       // 3. Initial Contact & LOC
       case "dont_move_intro":
@@ -982,6 +1057,16 @@
         markBigMove();
         addMessage("Observation", "Patient is positioned prone (face-down). Note: anterior airway and chest access are restricted while prone.", "observation");
         break;
+      case "tilt_board_vomit":
+        if (!f.packaged) {
+          addMessage("Observation", "Patient is not currently packaged on a board — use 'Move patient to recovery position' or 'Move patient: Side' instead.", "observation");
+        } else {
+          f.boardTiltedForVomit = true;
+          state.turnedSideForVomit = true;
+          markBigMove();
+          addMessage("Team", "Team tilts the packaged spine board / scoop stretcher smoothly onto its side as a single unit, keeping spinal alignment intact while emesis drains outward.", "team");
+        }
+        break;
       case "move_recovery":
         if (sc.cSpineRequired && !f.cSpineHeld) f.cSpineBroken = true;
         checkCSpineRoll(sc);
@@ -1064,7 +1149,9 @@
         break;
       case "clear_airway":
         if (state.vomitingActive) {
-          if (!state.turnedSideForVomit && state.position !== "side") {
+          if (f.packaged && !f.boardTiltedForVomit) {
+            addMessage("Observation", "Patient is strapped supine on the board — fluid continues pooling in the throat! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
+          } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Fluid continues to pool in the back of the throat while the patient is supine.", "emergency", true);
           } else {
             state.vomitingActive = false;
@@ -1316,6 +1403,9 @@
           addMessage("Observation", "Oxygen flow set to " + state.o2Flow + " (no delivery device attached).", "observation");
         } else if (state.o2Device === "nc" && (cmd.id === "admin_o2_6" || cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
           addMessage("Observation", "Oxygen set to " + state.o2Flow + " — note: Nasal Cannula maximum recommended flow is 5 LPM (higher flows cause drying/nosebleeds; switch to a mask).", "observation");
+        } else if (sc.isCopd && (cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
+          state.liveVitals.rr = Math.max(8, state.liveVitals.rr - 4);
+          addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " — CAUTION: Patient has severe COPD and their breathing rate slows noticeably to " + state.liveVitals.rr + "/min. Monitor closely and reduce flow rate (do NOT shut O2 off).", "emergency", true);
         } else {
           addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " through " + state.o2Device.toUpperCase() + ".", "observation");
         }
@@ -1552,6 +1642,26 @@
           addMessage("Team", "With a teammate scooping under the knees and you reaching under the arms to grasp opposite wrists from behind, you smoothly lift and transfer the patient into the basket stretcher.", "team");
         }
         break;
+      case "check_ambulance":
+        if (!f.merpCalled) {
+          addMessage("Dispatch", "MERP has not been activated yet — no ambulance has been dispatched.", "dispatch");
+        } else if (state.emsEta <= 0) {
+          addMessage("Dispatch", "Ambulance / Paramedics are ON SCENE and ready for your handover report.", "dispatch");
+        } else {
+          addMessage("Dispatch", "BC EHS Ambulance status: En route — estimated ETA " + state.emsEta + " minutes" + (f.rendezvousDone ? " (ETV rendezvous in progress)." : " to mine site gate."), "dispatch");
+        }
+        break;
+      case "rendezvous_ems":
+        if (!f.merpCalled) {
+          addMessage("Observation", "Activate MERP first so dispatch can coordinate an ambulance rendezvous point.", "observation");
+        } else if (f.rendezvousDone) {
+          addMessage("Team", "ETV is already en route to the highway rendezvous point (Ambulance ETA: " + state.emsEta + " min).", "team");
+        } else {
+          f.rendezvousDone = true;
+          state.emsEta = Math.max(2, Math.floor(state.emsEta / 2));
+          addMessage("Team", "Patient loaded into the Emergency Transport Vehicle (ETV). Driving down to rendezvous with BC EHS — ambulance ETA cut in half to " + state.emsEta + " minutes.", "team");
+        }
+        break;
       case "handover_ems":
         f.handoverDone = true;
         addMessage("Dispatch", "Paramedics receive your handover report (MOI, LOC, vitals, interventions, SDS/gas exposure) and assume care.", "dispatch");
@@ -1655,7 +1765,10 @@
         break;
       case "kit_opa_insert":
         if (sc.locType === "conscious" || sc.locType === "semi") {
-          addMessage("Observation", "Patient gags and pushes the OPA away — oral airway is contraindicated in conscious or semi-conscious patients with an intact gag reflex.", "observation");
+          state.vomitTriggered = true;
+          state.vomitingActive = true;
+          state.turnedSideForVomit = false;
+          addMessage("Observation", "Patient gags violently on the OPA and begins vomiting! Oral airways are contraindicated with an intact gag reflex — manage the airway immediately!", "emergency", true);
         } else if (state.position === "prone") {
           addMessage("Observation", "Roll patient supine before inserting an oral airway (OPA).", "observation");
         } else {
@@ -1673,7 +1786,9 @@
         break;
       case "kit_suction_use":
         if (state.vomitingActive) {
-          if (!state.turnedSideForVomit && state.position !== "side") {
+          if (f.packaged && !f.boardTiltedForVomit) {
+            addMessage("Observation", "Patient is strapped supine on the board — suction alone cannot stop pooling! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
+          } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Suction clears some fluid, but emesis continues pooling in the throat while supine.", "emergency", true);
           } else {
             state.vomitingActive = false;
@@ -1765,7 +1880,10 @@
             addMessage("Observation", "Patient is unresponsive and not in the 3/4-prone / lateral drainage position — place them 3/4-prone before putting glucose in the lower cheek pocket.", "emergency", true);
           } else {
             f.unsafeGlucose = true;
-            addMessage("Observation", "Patient is unresponsive and not hypoglycemic — do not place oral glucose in the mouth.", "emergency", true);
+            state.vomitTriggered = true;
+            state.vomitingActive = true;
+            state.turnedSideForVomit = false;
+            addMessage("Observation", "Patient is unresponsive — thick oral glucose pools in the back of the throat, causing loud gurgling and airway obstruction! Roll onto side and clear/suction immediately.", "emergency", true);
           }
         } else {
           f.glucoseGiven = true;
@@ -2119,14 +2237,15 @@
       if (!isEasy) score += 5;
     }
 
-    const tMatch = f.transportDecision === sc.expectedTransport;
+    const targetTransport = state.expectedTransportOverride || sc.expectedTransport;
+    const tMatch = f.transportDecision === targetTransport;
     const tNames = {
       load_and_go: "Rapid Transport Category (RTC)",
       collar_load_and_go: "Rapid Transport Category (RTC) + Spinal Motion Restriction (SMR)",
       stay_and_stabilize: "Medical Aid (Non-RTC)",
       return_to_work: "Return to Work"
     };
-    const expectedName = tNames[sc.expectedTransport] || sc.expectedTransport;
+    const expectedName = tNames[targetTransport] || targetTransport;
     gradeItem("Transport Decision (" + expectedName + ")", tMatch, 8, "Expected transport decision for this call: " + expectedName + ".");
 
     if (state.vomitTriggered) {
