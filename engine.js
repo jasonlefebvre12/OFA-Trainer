@@ -495,40 +495,6 @@
     const f = state.flags;
     const suggestions = [];
 
-    // Countdown EMS ETA once MERP is activated
-    if (f.merpCalled && state.emsEta > 0) {
-      const step = f.rendezvousDone ? 6 : 3;
-      state.emsEta = Math.max(0, state.emsEta - step);
-    }
-
-    // Fire scenario-specific randomized events (including mild-to-RTC escalations)
-    if (state.scheduledEvents && state.scheduledEvents.length) {
-      state.scheduledEvents.forEach((ev) => {
-        if (!ev.fired && state.turn >= ev.triggerTurn) {
-          ev.fired = true;
-          if (ev.type === "vomit") {
-            state.vomitTriggered = true;
-            state.vomitingActive = true;
-            state.turnedSideForVomit = false;
-            f.boardTiltedForVomit = false;
-          } else if (ev.type === "arrest") {
-            state.dynamicArrest = true;
-            state.position = "supine";
-            state.liveVitals.hr = 0;
-            state.liveVitals.rr = 0;
-            state.liveVitals.spo2 = 0;
-          } else if (ev.type === "escalate_rtc") {
-            state.expectedTransportOverride = ev.newTransport || "load_and_go";
-            if (ev.hr) state.liveVitals.hr = ev.hr;
-            if (ev.rr) state.liveVitals.rr = ev.rr;
-            if (ev.spo2) state.liveVitals.spo2 = ev.spo2;
-            if (ev.skin) state.liveVitals.skin = ev.skin;
-          }
-          addMessage("Observation", ev.message, "emergency", true);
-        }
-      });
-    }
-
     if (state.vomitingActive) {
       if (!state.turnedSideForVomit) suggestions.push("move_recovery");
       suggestions.push("kit_suction_use", "clear_airway");
@@ -735,6 +701,40 @@
         if (ta.bringsKit) state.kitAvailable = true;
         addMessage("Team", ta.message || "Mine rescue backup crew arrives on scene.", "team");
       }
+    }
+
+    // Countdown EMS ETA once MERP is activated
+    if (f.merpCalled && state.emsEta > 0) {
+      const step = f.rendezvousDone ? 6 : 3;
+      state.emsEta = Math.max(0, state.emsEta - step);
+    }
+
+    // Fire scenario-specific randomized events (including mild-to-RTC escalations)
+    if (state.scheduledEvents && state.scheduledEvents.length) {
+      state.scheduledEvents.forEach((ev) => {
+        if (!ev.fired && state.turn >= ev.triggerTurn) {
+          ev.fired = true;
+          if (ev.type === "vomit") {
+            state.vomitTriggered = true;
+            state.vomitingActive = true;
+            state.turnedSideForVomit = false;
+            f.boardTiltedForVomit = false;
+          } else if (ev.type === "arrest") {
+            state.dynamicArrest = true;
+            state.position = "supine";
+            state.liveVitals.hr = 0;
+            state.liveVitals.rr = 0;
+            state.liveVitals.spo2 = 0;
+          } else if (ev.type === "escalate_rtc") {
+            state.expectedTransportOverride = ev.newTransport || "load_and_go";
+            if (ev.hr) state.liveVitals.hr = ev.hr;
+            if (ev.rr) state.liveVitals.rr = ev.rr;
+            if (ev.spo2) state.liveVitals.spo2 = ev.spo2;
+            if (ev.skin) state.liveVitals.skin = ev.skin;
+          }
+          addMessage("Observation", ev.message, "emergency", true);
+        }
+      });
     }
 
     if (state.vomitingActive) {
@@ -954,7 +954,7 @@
           if (sc.goldenHour && !f.rendezvousDone) advice.push("This is a time-critical Golden Hour call — package and consider driving the ETV down to rendezvous with the ambulance.");
         }
         if (!advice.length) advice.push("Your primary interventions look solid. Keep monitoring ABCs, maintain warmth, and prepare a concise handover for EMS (ETA " + (f.merpCalled ? state.emsEta + " min" : "MERP not called yet") + ").");
-        addMessage("STARS Consult", "STARS Flight Medic on phone: "" + advice.join(" ") + """, "dispatch");
+        addMessage("STARS Consult", "STARS Flight Medic on phone: \"" + advice.join(" ") + "\"", "dispatch");
         break;
       }
 
