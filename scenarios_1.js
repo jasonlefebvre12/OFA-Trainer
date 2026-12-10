@@ -45,7 +45,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "spo2": 82,
       "rr": 8,
       "bp": "102/64",
-      "skin": "Cyanotic lips, cool, clammy",
+      "skin": "Pale, cool, clammy (cyanotic lips)",
       "pupils": "5mm, sluggish",
       "temp": "36.4 C",
       "trend": {
@@ -120,7 +120,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "spo2": 89,
       "rr": 28,
       "bp": "88/54",
-      "skin": "Pale, cold, clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "Left 5mm sluggish, right 3mm",
       "temp": "35.8 C",
       "trend": {
@@ -195,7 +195,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "spo2": 95,
       "rr": 22,
       "bp": "94/62",
-      "skin": "Pale, cool, sweaty",
+      "skin": "Pale, cool, clammy",
       "pupils": "4mm PEARL",
       "temp": "36.3 C",
       "trend": {
@@ -334,7 +334,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "rr": 5,
       "bp": "98/62",
       "spo2": 80,
-      "skin": "Cool, clammy, cyanotic lips and nail beds",
+      "skin": "Pale, cool, clammy (cyanotic lips and nail beds)",
       "pupils": "Pinpoint (1mm) bilaterally",
       "trend": {
         "hrDelta": -2,
@@ -483,7 +483,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "rr": 30,
       "bp": "102/68",
       "spo2": 88,
-      "skin": "Cool, pale, clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "PEARL 4mm",
       "trend": {
         "hrDelta": 4,
@@ -555,7 +555,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "rr": 24,
       "bp": "104/66",
       "spo2": 95,
-      "skin": "Cool, pale, clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "PEARL 4mm",
       "trend": {
         "hrDelta": 4,
@@ -627,7 +627,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "rr": 26,
       "bp": "90/56",
       "spo2": 94,
-      "skin": "Cold, pale, clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "PEARL 4mm",
       "trend": {
         "hrDelta": 6,
@@ -699,7 +699,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "rr": 24,
       "bp": "126/78",
       "spo2": 97,
-      "skin": "Blistered, mottled red on right arm & chest; elsewhere sweaty",
+      "skin": "Blistered, mottled red on right arm & chest; elsewhere pale, cool, clammy",
       "pupils": "PEARL 4mm",
       "trend": {
         "hrDelta": 3,

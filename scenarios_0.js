@@ -1,62 +1,111 @@
-// WorkSafeBC OFA & Mine Rescue — Scenarios Pack 0 (Scenarios 1–10) & Mine Gases Reference
-// Locked pack of 10 scenarios. Add new packs as scenarios_2.js through scenarios_9.js.
+// WorkSafeBC OFA & Mine Rescue — Scenarios Pack 0 (Scenarios 1–10) + Western Canada Mine Rescue Manual Gas Reference
+// Includes all 15 mine gases from Chapter 5 (Fig. 5.1).
 
 window.MINE_GASES_REF = [
   {
-    "name": "Oxygen (O2)",
-    "symbol": "O2",
-    "sg": "1.105 (Near air)",
-    "limits": "Normal: 20.9% | Low Alarm: 19.5% | Enriched: >23.5%",
-    "properties": "Colorless, odorless, tasteless; supports combustion.",
-    "effects": "16\u201319.5%: impaired judgment/tachypnea; 12\u201316%: rapid fatigue, cyanosis; <10%: loss of consciousness, fatal."
-  },
-  {
-    "name": "Carbon Monoxide (CO)",
-    "symbol": "CO",
-    "sg": "0.967 (Slightly lighter than air \u2014 mixes evenly)",
-    "limits": "BC 8h TWA: 25 ppm | STEL: 100 ppm | IDLH: 1,200 ppm",
-    "properties": "Colorless, odorless, tasteless ('Whitedamp'); product of incomplete combustion, diesel exhaust, mine fires.",
-    "effects": "Binds hemoglobin 200x tighter than O2. Headache, nausea, confusion, collapse. Pulse Ox can read falsely high!"
-  },
-  {
-    "name": "Hydrogen Sulfide (H2S)",
-    "symbol": "H2S",
-    "sg": "1.19 (Heavier than air \u2014 settles in sumps/pits)",
-    "limits": "BC Ceiling: 10 ppm | IDLH: 100 ppm",
-    "properties": "Colorless, flammable, rotten-egg odor at low ppm ('Stinkdamp'); causes rapid olfactory fatigue (loss of smell) >=100 ppm.",
-    "effects": "Eye/airway irritation, knockdown, respiratory paralysis, pulmonary edema. Requires SCBA in hot zone."
+    "name": "Hydrogen (H2)",
+    "sg": "RD: 0.07 (Lighter than air)",
+    "limits": "Explosive: 4\u201374% (even at 5% O2) | TLV: Asphyxiant | IDLH: Not Listed",
+    "properties": "Colourless, odourless, tasteless (COT). Formed by battery charging, incomplete combustion, electrolysis of water.",
+    "effects": "Displaces oxygen, causing an oxygen-deficient atmosphere and asphyxiation."
   },
   {
     "name": "Methane (CH4)",
-    "symbol": "CH4",
-    "sg": "0.554 (Lighter than air \u2014 collects at roofs/backs)",
-    "limits": "LEL: 5.0% | UEL: 15.0% | WorkSafeBC action: >=1% (20% LEL)",
-    "properties": "Colorless, odorless, explosive ('Firedamp'); simple asphyxiant displacing oxygen.",
-    "effects": "Explosion hazard; high concentrations displace O2 causing hypoxia."
+    "sg": "RD: 0.55 (Lighter than air)",
+    "limits": "Explosive: 5\u201315% | >=1% (20% LEL) no blasting | >=1.25% isolate electrical | >=2.5% withdraw workers",
+    "properties": "COT. Formed by decomposing organic matter, carbonaceous rock, decaying timber, natural gas.",
+    "effects": "Displaces oxygen, causing asphyxiation; major mine explosion hazard."
+  },
+  {
+    "name": "Ammonia (NH3)",
+    "sg": "RD: 0.60 (Lighter than air)",
+    "limits": "Explosive: 16\u201325% | TLV: YES | IDLH: YES (400 ppm fatal in 30 min; 1,000 ppm in mins)",
+    "properties": "Colourless, strong pungent urine-like odour (1\u201350 ppm). Formed by N2 + H2 catalyst or ammonium nitrate + cement.",
+    "effects": "Corrosive irritant to eyes, airway, and moist skin; 30 ppm chest pain/SOB; 40\u201360 ppm pulmonary oedema."
+  },
+  {
+    "name": "Acetylene (C2H2)",
+    "sg": "RD: 0.91 (Lighter than air)",
+    "limits": "Explosive: 2.8\u201381% | Max free pressure: 100 kPa (15 psi) | TLV: Asphyxiant",
+    "properties": "Colourless, faint ether odour, tasteless. Forms explosive compound with >67% copper. Stand upright 1 hr if tipped.",
+    "effects": "Can displace oxygen; extreme fire/explosion hazard."
+  },
+  {
+    "name": "Hydrogen Cyanide (HCN)",
+    "sg": "RD: 0.94 (Lighter than air)",
+    "limits": "Explosive: 5.6\u201340% | TLV: YES | IDLH: >50 ppm (>110 ppm quickly fatal)",
+    "properties": "Colourless, tasteless, bitter almond odour (many cannot smell it). Formed by acid on cyanide salts or tailings.",
+    "effects": "Fast-acting deadly poison; absorbed via inhalation AND skin. Chemical asphyxiation, convulsions, respiratory failure."
+  },
+  {
+    "name": "Carbon Monoxide (CO)",
+    "sg": "RD: 0.97 (Slightly lighter than air)",
+    "limits": "Explosive: 12.5\u201374% | TLV: YES | IDLH: YES (801+ ppm unconsciousness/death)",
+    "properties": "COT, slightly soluble in water. Formed by fires, explosions, blasting, incomplete combustion, engine exhaust.",
+    "effects": "300x affinity for haemoglobin over O2. 36\u2013200 ppm flu-like/headache; 201\u2013800 ppm dizziness/vomiting <1 hr."
+  },
+  {
+    "name": "Nitrogen (N2)",
+    "sg": "RD: 0.97 (Slightly lighter than air)",
+    "limits": "Explosive: N/A | TLV: Asphyxiant | IDLH: Not Listed",
+    "properties": "COT, inert. Normal constituent of air (78.09%); used commercially as liquid or compressed gas.",
+    "effects": "No direct toxicity, but displaces oxygen resulting in rapid asphyxiation."
+  },
+  {
+    "name": "Oxygen (O2)",
+    "sg": "RD: 1.10 (Heavier than air)",
+    "limits": "Workplace min: 19.5% | Normal: 20.94% | >23% accelerates combustion",
+    "properties": "COT. Required to support life and combustion.",
+    "effects": "17% faster/deeper breathing; 15% dizziness/rapid pulse/blurred vision; 9% unconscious; 6% convulsions & cardiac arrest."
+  },
+  {
+    "name": "Hydrogen Sulphide (H2S)",
+    "sg": "RD: 1.19 (Heavier than air)",
+    "limits": "Explosive: 4.3\u201345% | >10 ppm respiratory protection required | IDLH: >100 ppm",
+    "properties": "Colourless, tasteless, rotten-egg odour (<1 ppm), water soluble. Formed by sulphide ore blasting/burning or HCl on sulphides.",
+    "effects": "Highly toxic neurotoxin; rapidly paralyzes sense of smell. 20\u201350 ppm airway irritation; >100 ppm respiratory paralysis/oedema."
   },
   {
     "name": "Carbon Dioxide (CO2)",
-    "symbol": "CO2",
-    "sg": "1.529 (Heavier than air \u2014 settles in low spots)",
-    "limits": "BC 8h TWA: 5,000 ppm (0.5%) | STEL: 15,000 ppm (1.5%) | IDLH: 40,000 ppm",
-    "properties": "Colorless, odorless, acidic taste at high levels ('Blackdamp' component).",
-    "effects": "Increases respiratory rate/depth, headache, dizziness, narcosis, asphyxiation."
+    "sg": "RD: 1.53 (Heavier than air)",
+    "limits": "Explosive: N/A | TLV: YES | IDLH: YES (100,000 ppm survivable only a few mins)",
+    "properties": "COT, acidic taste in high concentrations, non-flammable. Accumulates in low places and abandoned workings.",
+    "effects": "Drives respiratory rate up: 20,000 ppm (+50%), 30,000 ppm (+100%), 50,000 ppm (+300% & laborious)."
+  },
+  {
+    "name": "Propane (C3H8)",
+    "sg": "RD: 1.56 (Heavier than air)",
+    "limits": "Explosive: 2.4\u20139.5% | TLV: YES | IDLH: Not Listed",
+    "properties": "Colourless, commercially scented, flammable. Liquid expands ~270x to vapour; hugs low areas/excavations.",
+    "effects": "Displaces oxygen causing asphyxiation; severe fire/explosion hazard."
+  },
+  {
+    "name": "MAPP Gas",
+    "sg": "RD: 1.58 (Heavier than air)",
+    "limits": "Explosive: 1.8\u201311.7% | TLV: N/A | IDLH: Not Listed",
+    "properties": "Colourless, tasteless, slight fishy odour. Commercial mixture of methylacetylene, propadiene, propylene, propane.",
+    "effects": "Oxygen deficiency, anaesthetizing at high concentrations; liquid skin contact causes frostbite."
+  },
+  {
+    "name": "Sulphur Dioxide (SO2)",
+    "sg": "RD: 2.20 (Heavier than air)",
+    "limits": "Explosive: N/A | TLV: YES (>0.25 ppm hazardous) | IDLH: >100 ppm",
+    "properties": "Colourless, strong sulphurous smell, acidic taste, water soluble. Formed by heating/burning/blasting sulphide ores & diesel.",
+    "effects": "Severe corrosive respiratory/eye irritant; causes delayed pulmonary oedema, skin/eye burns."
+  },
+  {
+    "name": "Chlorine (Cl2)",
+    "sg": "RD: 2.49 (Heavier than air)",
+    "limits": "Explosive: N/A | TLV: YES | IDLH: YES (430+ ppm fatal in 30 min)",
+    "properties": "Greenish-yellow, bleach odour, non-flammable (do NOT apply water to a leak). Used in water treatment/milling.",
+    "effects": "Severe eye/skin/lung irritant; 16\u201330 ppm chest pain, vomiting, coughing, pulmonary oedema."
   },
   {
     "name": "Nitrogen Dioxide (NO2)",
-    "symbol": "NO2",
-    "sg": "1.589 (Heavier than air)",
-    "limits": "BC Ceiling: 1 ppm | IDLH: 20 ppm",
-    "properties": "Reddish-brown gas, pungent bleach-like odor; from diesel exhaust & blasting fumes.",
-    "effects": "Severe delayed pulmonary edema (can worsen 4\u201324 hours post-exposure), coughing, chest tightness."
-  },
-  {
-    "name": "Sulfur Dioxide (SO2)",
-    "symbol": "SO2",
-    "sg": "2.264 (Much heavier than air)",
-    "limits": "BC 8h TWA: 2 ppm | STEL: 5 ppm | IDLH: 100 ppm",
-    "properties": "Colorless, sharp suffocating sulfur odor; sulfide ore blasting/fires.",
-    "effects": "Intense eye/throat burning, bronchospasm, laryngeal edema."
+    "sg": "RD: 2.62 (Heavier than air)",
+    "limits": "Explosive: N/A | TLV: YES | IDLH: YES (200\u2013700 ppm quickly fatal)",
+    "properties": "Colourless in low conc., reddish-brown in high conc.; blasting-fumes odour, acidic taste. From blasting, welding, arcing, diesel.",
+    "effects": "Corrodes airways; delayed pulmonary oedema/pneumonia. 60 ppm throat irritation; 100\u2013150 ppm dangerous even short exposure."
   }
 ];
 
@@ -105,7 +154,7 @@ window.SCENARIOS = [
       "spo2": 97,
       "rr": 8,
       "bp": "104/66",
-      "skin": "Pale, cool, slightly clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "4mm, sluggish",
       "temp": "36.5 C",
       "trend": {
@@ -180,7 +229,7 @@ window.SCENARIOS = [
       "spo2": 95,
       "rr": 24,
       "bp": "96/60",
-      "skin": "Pale, cool, diaphoretic",
+      "skin": "Pale, cool, clammy",
       "pupils": "4mm PEARL",
       "temp": "36.4 C",
       "trend": {
@@ -256,7 +305,7 @@ window.SCENARIOS = [
       "spo2": 94,
       "rr": 22,
       "bp": "116/74",
-      "skin": "Cool, mildly pale",
+      "skin": "Pale, cool, clammy",
       "pupils": "3mm PEARL",
       "temp": "36.6 C",
       "trend": {
@@ -406,7 +455,7 @@ window.SCENARIOS = [
       "spo2": 98,
       "rr": 18,
       "bp": "126/78",
-      "skin": "Pale, cool, drenched in sweat",
+      "skin": "Pale, cool, clammy",
       "pupils": "4mm PEARL",
       "temp": "36.2 C",
       "trend": {
@@ -481,7 +530,7 @@ window.SCENARIOS = [
       "spo2": 93,
       "rr": 22,
       "bp": "148/92",
-      "skin": "Ashen grey, cool, clammy",
+      "skin": "Pale, cool, clammy (ashen grey)",
       "pupils": "3mm PEARL",
       "temp": "36.5 C",
       "trend": {
@@ -556,7 +605,7 @@ window.SCENARIOS = [
       "spo2": 94,
       "rr": 26,
       "bp": "92/58",
-      "skin": "Pale, cold, clammy",
+      "skin": "Pale, cool, clammy",
       "pupils": "4mm PEARL",
       "temp": "36.1 C",
       "trend": {
@@ -783,7 +832,7 @@ window.SCENARIOS = [
       "spo2": 0,
       "rr": 0,
       "bp": "0/0",
-      "skin": "Cyanotic, cool, mottled",
+      "skin": "Pale, cool, clammy (cyanotic, mottled)",
       "pupils": "6mm, fixed",
       "temp": "36.3 C",
       "trend": {
