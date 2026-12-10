@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Main Menu, Session & Core UI (ui.js)
+// WorkSafeBC OFA & Mine Rescue — Main Menu, Session & Core UI (ui.js — clean build)
 (function (OFA) {
   "use strict";
 
