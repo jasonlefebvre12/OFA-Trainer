@@ -354,10 +354,13 @@ window.SCENARIOS = [
         "kit_cold_apply",
         "kit_elastic_wrap",
         "support_limb",
-        "team_support_limb"
+        "team_support_limb",
+        "elevate_limb",
+        "team_elevate_limb"
       ],
       "note": "Head-to-Toe revealed a swollen, tender left ankle \u2014 support/splint or apply a cold pack once spinal priorities are secure."
-    }
+    },
+    "limbElevationHelps": true
   },
   {
     "id": "s4_elec",
@@ -678,10 +681,13 @@ window.SCENARIOS = [
         "kit_tri_use",
         "kit_cold_apply",
         "support_limb",
-        "team_support_limb"
+        "team_support_limb",
+        "elevate_limb",
+        "team_elevate_limb"
       ],
       "note": "Head-to-Toe revealed a secondary closed right wrist fracture \u2014 support/splint or apply a cold pack en route/awaiting transport."
-    }
+    },
+    "limbElevationHelps": true
   },
   {
     "id": "s8_h2s_sump",

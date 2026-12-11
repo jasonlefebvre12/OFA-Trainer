@@ -34,7 +34,7 @@
       div.className = "msg msg-user";
       div.textContent = m.text;
     } else {
-      div.className = "msg msg-system" + (m.isEmergency ? " msg-emergency-border" : "");
+      div.className = "msg msg-system" + (m.isEmergency ? " msg-emergency-border" : (m.tagType === "cue" ? " msg-cue-border" : ""));
       div.innerHTML =
         '<div class="msg-tag tag-' + escapeHtml(m.tagType) + '">' + escapeHtml(m.sender) + '</div>' +
         '<div>' + escapeHtml(m.text) + '</div>';
@@ -158,13 +158,16 @@
     const suggestions = [];
 
     if (state.vomitingActive) {
-      if (!state.turnedSideForVomit) suggestions.push("move_recovery");
+      const maskRemMap = { nrb: "kit_nrb_remove", rebreather: "kit_rebreather_remove", pocket: "kit_pocket_mask_remove", bvm: "kit_bvm_remove" };
+      if (maskRemMap[state.o2Device]) suggestions.push(maskRemMap[state.o2Device]);
+      if (!state.turnedSideForVomit) suggestions.push(f.packaged ? "tilt_board_vomit" : "move_recovery");
       suggestions.push("kit_suction_use", "clear_airway");
     } else {
       if (!f.ppeMedical) suggestions.push("ppe_medical");
       if (!f.sceneSafety) suggestions.push("scene_safety");
       if (!f.askedWhatHappened) suggestions.push("ask_what_happened");
-      if (!f.locChecked) suggestions.push("check_loc");
+      if (!f.introConsent) suggestions.push("dont_move_intro");
+      else if ((sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") && !f.sternumRubDone && !state.vomitTriggered) suggestions.push("sternum_rub");
       if ((sc.isCardiacArrest || state.dynamicArrest) && !f.cprStarted) suggestions.push("start_cpr", "kit_aed_apply");
       if (!f.rbsDone) suggestions.push("rbs");
       if (sc.bleedType !== "none" && !f.bleedControlled) {
@@ -528,6 +531,28 @@
     $("kitDrawer").classList.add("hidden");
   }
 
+  function isKitItemApplied(item) {
+    const state = OFA.state;
+    if (!state || !item) return false;
+    const f = state.flags || {};
+    const app = state.kitApplied || {};
+    switch (item.id) {
+      case "kit_o2_cyl": return !!state.o2TankOpen;
+      case "kit_pulse_ox": return !!state.pulseOxAttached;
+      case "kit_nrb": return state.o2Device === "nrb";
+      case "kit_rebreather": return state.o2Device === "rebreather";
+      case "kit_nc": return state.o2Device === "nc";
+      case "kit_pocket_mask": return state.o2Device === "pocket";
+      case "kit_bvm": return state.o2Device === "bvm";
+      case "kit_aed": return !!f.aedApplied;
+      case "kit_opa": return !!f.opaInserted;
+      case "kit_tourniquet": return !!f.tourniquetApplied;
+      case "kit_collar": return !!f.collarApplied;
+      case "kit_wool_blanket": return !!(app.kit_wool_blanket || f.comfortPillow);
+      default: return !!app[item.id];
+    }
+  }
+
   function renderKitDrawer(filterText) {
     const state = OFA.state;
     const { escapeHtml, getCommandLabel, getActiveScenario, getSelectedScenario, executeCommand, executeKitAction, showToast } = OFA;
@@ -559,10 +584,11 @@
       grid.className = "drawer-cmd-grid";
       matched.forEach((it) => {
         const qtyLeft = state && state.kitCounts ? (state.kitCounts[it.id] ?? it.qty) : it.qty;
+        const applied = isKitItemApplied(it);
         const depleted = it.consumable && qtyLeft <= 0;
 
         const row = document.createElement("div");
-        row.className = "kit-row" + (depleted ? " kit-empty" : "");
+        row.className = "kit-row" + (depleted && !applied ? " kit-empty" : "");
 
         const qtyEl = document.createElement("span");
         qtyEl.className = "kit-qty" + (depleted ? " zero" : "");
@@ -581,7 +607,7 @@
           b.type = "button";
           b.className = "kit-act-btn" + (act.style === "secondary" ? " secondary" : "");
           b.textContent = act.label;
-          b.disabled = depleted;
+          b.disabled = act.isRemove ? !applied : depleted;
           b.addEventListener("click", () => executeKitAction(it, act));
           actWrap.appendChild(b);
         });
@@ -670,7 +696,14 @@
 
   OFA.getAcMatches = getAcMatches;
   OFA.moveAcSelection = moveAcSelection;
+  function addClinicalCue(text) {
+    const state = OFA.state;
+    if (!state || !state.hintsEnabled || !text) return;
+    addMessage("Clinical Cue", text, "cue", false);
+  }
+
   OFA.addMessage = addMessage;
+  OFA.addClinicalCue = addClinicalCue;
   OFA.appendMessageEl = appendMessageEl;
   OFA.renderAllMessages = renderAllMessages;
   OFA.scrollChatToBottom = scrollChatToBottom;
@@ -691,6 +724,7 @@
   OFA.renderDrawer = renderDrawer;
   OFA.openKitDrawer = openKitDrawer;
   OFA.closeKitDrawer = closeKitDrawer;
+  OFA.isKitItemApplied = isKitItemApplied;
   OFA.renderKitDrawer = renderKitDrawer;
   OFA.openRefModal = openRefModal;
   OFA.renderRefTab = renderRefTab;

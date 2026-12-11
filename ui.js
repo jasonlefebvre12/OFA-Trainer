@@ -217,6 +217,7 @@
       pulseOxAttached: false,
       lastVitalsTurn: -99,
       kitCounts: buildInitialKitCounts(),
+      kitApplied: {},
       liveVitals: {
         hr: sc.vitals.hr,
         spo2: sc.vitals.spo2,
@@ -264,6 +265,9 @@
         cSpineRollOccurred: false,
         rolledWithoutTrapSqueeze: false,
         limbSupported: false,
+        legsElevated: false,
+        limbElevated: false,
+        unsafeElevation: false,
         headSupported: false,
         teamJawThrust: false,
         bigMoveOccurred: false,
@@ -346,6 +350,7 @@
       if (!raw) return;
       const state = OFA.state = JSON.parse(raw);
       if (!state.kitCounts) state.kitCounts = buildInitialKitCounts();
+      if (!state.kitApplied) state.kitApplied = {};
       enterGameScreen();
     } catch (e) {
       clearSavedSession();

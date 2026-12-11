@@ -72,13 +72,14 @@
             if (ev.spo2) state.liveVitals.spo2 = ev.spo2;
             if (ev.skin) state.liveVitals.skin = ev.skin;
           }
-          addMessage("Observation", ev.message, "emergency", true);
+          const maskWarn = (ev.type === "vomit" && ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) ? " Vomit is filling the oxygen mask — remove it from the Kit to clear the airway!" : "";
+          addMessage("Observation", ev.message + maskWarn, "emergency", true);
         }
       });
     }
 
     if (state.vomitingActive) {
-      const airwayIds = ["move_recovery", "move_side", "tilt_board_vomit", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove"];
+      const airwayIds = ["move_recovery", "move_side", "tilt_board_vomit", "kit_suction_use", "clear_airway", "take_cspine", "open_airway", "kit_opa_remove", "kit_nrb_remove", "kit_rebreather_remove", "kit_nc_remove", "kit_pocket_mask_remove", "kit_bvm_remove"];
       if (!airwayIds.includes(actionId)) {
         state.vomitDelayTurns += 1;
         if (state.vomitDelayTurns >= 2) {
@@ -91,7 +92,8 @@
     if (state.difficulty === "hard" && !state.vomitTriggered && state.vomitTriggerTurn > 0 && state.turn >= state.vomitTriggerTurn) {
       state.vomitTriggered = true;
       state.vomitingActive = true;
-      addMessage("Observation", "The patient suddenly gags and begins vomiting. Liquid emesis is pooling in the mouth with loud gurgling respirations.", "emergency", true);
+      const hasMask = ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device);
+      addMessage("Observation", "The patient suddenly gags and begins vomiting." + (hasMask ? " Vomit is filling the oxygen mask! Remove the mask immediately and clear the airway!" : " Liquid emesis is pooling in the mouth with loud gurgling respirations."), "emergency", true);
     }
 
     if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.turn % 2 === 0) {

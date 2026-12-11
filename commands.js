@@ -549,6 +549,44 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "elevate_limb",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Elevate injured limb",
+    "aliases": [
+      "elevate limb",
+      "raise limb",
+      "raise arm",
+      "raise leg",
+      "elevate arm",
+      "elevate ankle",
+      "elevate wrist",
+      "swelling",
+      "sprain"
+    ],
+    "teamId": "team_elevate_limb"
+  },
+  {
+    "id": "elevate_legs",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Elevate legs / feet (supine)",
+    "aliases": [
+      "elevate legs",
+      "raise legs",
+      "raise feet",
+      "elevate feet",
+      "lift legs",
+      "lift feet",
+      "shock position",
+      "trendelenburg",
+      "fainting",
+      "vasovagal",
+      "blood flow"
+    ],
+    "teamId": "team_elevate_legs"
+  },
+  {
     "id": "move_recovery",
     "cat": "Move & Position",
     "minLevel": 1,
@@ -760,6 +798,32 @@ window.COMMAND_CATALOG = [
       "roll grip"
     ],
     "teamId": "team_trap_squeeze"
+  },
+  {
+    "id": "team_elevate_limb",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Team: Elevate injured limb",
+    "aliases": [
+      "team",
+      "team elevate limb",
+      "team raise limb",
+      "team raise arm"
+    ],
+    "hiddenInDrawer": true
+  },
+  {
+    "id": "team_elevate_legs",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Team: Elevate legs / feet (supine)",
+    "aliases": [
+      "team",
+      "team elevate legs",
+      "team raise legs",
+      "team raise feet"
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "team_setup_move",

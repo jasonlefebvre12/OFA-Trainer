@@ -849,3 +849,13 @@ html, body {
 .drawer-accordion-body.collapsed {
   display: none;
 }
+
+/* ===== Clinical Cue Messages (Hints On) ===== */
+.tag-cue {
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+}
+.msg-cue-border {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.07);
+}

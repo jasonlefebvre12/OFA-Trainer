@@ -1,5 +1,6 @@
 // WorkSafeBC OFA Level 3 — First Aid Kit Inventory & Actions (WorkSafeBC 2024 Aligned)
 // Edit quantities or items here without touching the clinical engine or scenarios.
+// Items applied to the patient include a Remove/Close button that stays disabled until applied.
 
 window.KIT_CATEGORIES = [
   "Oxygen & Airway",
@@ -28,6 +29,18 @@ window.KIT_ITEMS = [
           "regulator",
           "open tank"
         ]
+      },
+      {
+        "id": "kit_o2_close",
+        "label": "Close",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "close o2",
+          "close tank",
+          "shut off tank",
+          "close cylinder"
+        ]
       }
     ]
   },
@@ -51,6 +64,16 @@ window.KIT_ITEMS = [
           "sat",
           "finger clip"
         ]
+      },
+      {
+        "id": "kit_pulse_ox_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove pulse ox",
+          "take off pulse ox"
+        ]
       }
     ]
   },
@@ -58,7 +81,7 @@ window.KIT_ITEMS = [
     "id": "kit_nrb",
     "cat": "Oxygen & Airway",
     "name": "Non-Rebreather Mask",
-    "qty": 1,
+    "qty": 2,
     "minLevel": 3,
     "consumable": true,
     "actions": [
@@ -73,6 +96,18 @@ window.KIT_ITEMS = [
           "oxygen mask",
           "high flow mask"
         ]
+      },
+      {
+        "id": "kit_nrb_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove nrb",
+          "remove mask",
+          "take off mask",
+          "remove oxygen mask"
+        ]
       }
     ]
   },
@@ -80,7 +115,7 @@ window.KIT_ITEMS = [
     "id": "kit_rebreather",
     "cat": "Oxygen & Airway",
     "name": "Rebreather Mask",
-    "qty": 1,
+    "qty": 2,
     "minLevel": 3,
     "consumable": true,
     "actions": [
@@ -93,6 +128,18 @@ window.KIT_ITEMS = [
           "partial rebreather",
           "rebreather mask"
         ]
+      },
+      {
+        "id": "kit_rebreather_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove rebreather",
+          "remove mask",
+          "take off mask",
+          "remove oxygen mask"
+        ]
       }
     ]
   },
@@ -100,7 +147,7 @@ window.KIT_ITEMS = [
     "id": "kit_nc",
     "cat": "Oxygen & Airway",
     "name": "Nasal Cannula",
-    "qty": 1,
+    "qty": 2,
     "minLevel": 3,
     "consumable": true,
     "actions": [
@@ -115,6 +162,17 @@ window.KIT_ITEMS = [
           "claustrophobic",
           "cannula"
         ]
+      },
+      {
+        "id": "kit_nc_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove nc",
+          "remove nasal cannula",
+          "take off cannula"
+        ]
       }
     ]
   },
@@ -122,7 +180,7 @@ window.KIT_ITEMS = [
     "id": "kit_pocket_mask",
     "cat": "Oxygen & Airway",
     "name": "CPR Pocket Mask",
-    "qty": 1,
+    "qty": 2,
     "minLevel": 1,
     "consumable": true,
     "actions": [
@@ -135,6 +193,16 @@ window.KIT_ITEMS = [
           "cpr mask",
           "rescue mask"
         ]
+      },
+      {
+        "id": "kit_pocket_mask_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove pocket mask",
+          "take off pocket mask"
+        ]
       }
     ]
   },
@@ -142,7 +210,7 @@ window.KIT_ITEMS = [
     "id": "kit_bvm",
     "cat": "Oxygen & Airway",
     "name": "Bag-Valve Mask (BVM)",
-    "qty": 1,
+    "qty": 2,
     "minLevel": 3,
     "consumable": true,
     "actions": [
@@ -155,6 +223,16 @@ window.KIT_ITEMS = [
           "bag valve mask",
           "ambu bag",
           "ventilate"
+        ]
+      },
+      {
+        "id": "kit_bvm_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove bvm",
+          "take off bvm"
         ]
       }
     ]
@@ -177,6 +255,16 @@ window.KIT_ITEMS = [
           "defibrillator",
           "shock",
           "pads"
+        ]
+      },
+      {
+        "id": "kit_aed_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove aed",
+          "remove pads"
         ]
       }
     ]
@@ -209,7 +297,8 @@ window.KIT_ITEMS = [
           "pull opa",
           "take out opa",
           "remove oral airway"
-        ]
+        ],
+        "isRemove": true
       }
     ]
   },
@@ -252,6 +341,16 @@ window.KIT_ITEMS = [
           "cat tourniquet",
           "arterial",
           "crush"
+        ]
+      },
+      {
+        "id": "kit_tq_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove tourniquet",
+          "loosen tourniquet"
         ]
       }
     ]
@@ -461,6 +560,16 @@ window.KIT_ITEMS = [
           "eye shield",
           "eye dressing"
         ]
+      },
+      {
+        "id": "kit_eye_pad_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove eye pad",
+          "remove eye shield"
+        ]
       }
     ]
   },
@@ -504,6 +613,16 @@ window.KIT_ITEMS = [
           "sam splint",
           "immobilize limb",
           "fracture"
+        ]
+      },
+      {
+        "id": "kit_splint_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove splint",
+          "take off splint"
         ]
       }
     ]
@@ -565,6 +684,16 @@ window.KIT_ITEMS = [
           "ice pack",
           "swelling"
         ]
+      },
+      {
+        "id": "kit_cold_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove cold pack",
+          "remove ice pack"
+        ]
       }
     ]
   },
@@ -585,6 +714,17 @@ window.KIT_ITEMS = [
           "c-collar",
           "cervical collar",
           "neck brace"
+        ]
+      },
+      {
+        "id": "kit_collar_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove collar",
+          "take off collar",
+          "remove c-collar"
         ]
       }
     ]
@@ -779,6 +919,16 @@ window.KIT_ITEMS = [
           "boa",
           "warm"
         ]
+      },
+      {
+        "id": "kit_emerg_blanket_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove emergency blanket",
+          "remove blanket"
+        ]
       }
     ]
   },
@@ -812,6 +962,17 @@ window.KIT_ITEMS = [
           "blanket as pillow",
           "head comfort",
           "wool pillow"
+        ]
+      },
+      {
+        "id": "kit_wool_remove",
+        "label": "Remove",
+        "style": "secondary",
+        "isRemove": true,
+        "aliases": [
+          "remove wool blanket",
+          "remove blanket",
+          "remove pillow"
         ]
       }
     ]

@@ -813,7 +813,8 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications; aggressive cooling and RTC if heat stroke develops."
-    }
+    },
+    "legElevationHelps": true
   },
   {
     "id": "s30_minor_cut_wildcard",
@@ -910,6 +911,8 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications indicated."
-    }
+    },
+    "legElevationHelps": true,
+    "limbElevationHelps": true
   }
 ]);

@@ -104,6 +104,14 @@
       items.push({ label: "BONUS: Wool blanket used as pillow for patient comfort", passed: true, pts: 5, isBonus: true });
       if (!isEasy) score += 5;
     }
+    if (f.unsafeElevation) {
+      items.push({ label: "CAUTION: Contraindicated leg/limb elevation", passed: false, pts: isEasy ? 0 : 6 });
+      if (!isEasy) score -= 6;
+      notes.push("Per WorkSafeBC 2024 guidelines, avoid elevating legs on spinal, chest/respiratory, cardiac, stroke, abdominal, suspension-trauma, or leg-crush calls, and do not rely on full elevation for arterial bleeding.");
+    }
+    if (f.legsElevated && sc.legElevationHelps && !f.unsafeElevation) {
+      items.push({ label: "Appropriate supine leg elevation for dizziness / presyncope", passed: true, pts: 0 });
+    }
 
     const targetTransport = state.expectedTransportOverride || sc.expectedTransport;
     const tMatch = f.transportDecision === targetTransport;

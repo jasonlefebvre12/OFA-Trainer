@@ -260,10 +260,14 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
         "kit_gauze_3_use",
         "kit_gauze_4_use",
         "kit_non_adh_use",
-        "kit_splint_apply"
+        "kit_splint_apply",
+        "elevate_limb",
+        "team_elevate_limb"
       ],
       "note": "Head-to-Toe revealed a swollen, abraded left forearm \u2014 dress/clean or apply a cold pack while managing suspension shock."
-    }
+    },
+    "limbElevationHelps": true,
+    "suspensionTrauma": true
   },
   {
     "id": "s14_breakroom_choking",
@@ -505,10 +509,13 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "treatActions": [
         "kit_cold_apply",
         "check_medicalert",
-        "kit_epipen_give"
+        "kit_epipen_give",
+        "elevate_limb",
+        "team_elevate_limb"
       ],
       "note": "Head-to-Toe on the arms revealed the MedicAlert bracelet and a second swollen sting site \u2014 note for handover and apply a cold pack if stable."
-    }
+    },
+    "limbElevationHelps": true
   },
   {
     "id": "s17_open_pneumo",

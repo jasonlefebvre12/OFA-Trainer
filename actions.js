@@ -7,6 +7,7 @@
   function stripSpeechSpoiler(str) {
     return String(str || "")
       .replace(/^Patient\s*\([^)]*\):\s*/i, "")
+      .replace(/^Patient\s+(?:mumbles|mutters|groans|whispers|shakes head)[^:]*:\s*/i, "")
       .replace(/^Patient:\s*/i, "")
       .replace(/\(slurred\)/gi, "")
       .replace(/\(2-word bursts\)/gi, "")
@@ -27,7 +28,7 @@
 
   function executeCommand(cmd, target) {
     const state = OFA.state;
-    const { getCommandLabel, getActiveScenario, addMessage, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
+    const { getCommandLabel, getActiveScenario, addMessage, addClinicalCue, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
     if (!state || !cmd) return;
     hideAutocomplete();
     $("commandInput").value = "";
@@ -168,8 +169,10 @@
             addMessage("Patient", "\"Okay, I'm staying still — yeah, please help me!\"", "patient");
           } else if (sc.locType === "semi") {
             addMessage("Patient", "\"Uhhh... okay... yeah... help...\"", "patient");
+            addClinicalCue("Patient's speech is slow and slurred — check LOC/orientation and consider hypoxia, hypoglycemia, stroke, or head injury.");
           } else {
             addMessage("Observation", "No verbal response — patient does not move. Implied consent applies.", "observation");
+            addClinicalCue("No response to voice — apply a painful stimulus (nail bed pinch / trapezius squeeze) to confirm true unresponsiveness, unless an immediate airway emergency takes priority.");
           }
         }
         break;
@@ -228,6 +231,70 @@
         f.headSupported = true;
         addMessage("Team", "Teammate supports the patient's head. Your hands are free.", "team");
         break;
+      case "elevate_legs":
+      case "team_elevate_legs": {
+        const byTeam = (cmd.id === "team_elevate_legs");
+        const sender = byTeam ? "Team" : "Observation";
+        const tag = byTeam ? "team" : "observation";
+        const who = byTeam ? "Teammate props" : "You prop";
+        const legContraIds = [
+          "s6_cardiac_chest", "s7_crush_leg", "s8_h2s_sump", "s14_breakroom_choking",
+          "s16_anaphylaxis", "s17_open_pneumo", "s18_impaled_abdomen", "s22_stroke_golden_hour",
+          "s23_copd_exacerbation", "s24_off_the_rails_abdomen", "s27_flail_chest", "s28_chlorine_leak"
+        ];
+        if (sc.isCardiacArrest || state.dynamicArrest) {
+          f.unsafeElevation = true;
+          addMessage("Observation", "Keep the patient flat (supine) on a firm surface for high-quality CPR — do not elevate the legs.", "emergency", true);
+        } else if (sc.cSpineRequired) {
+          f.unsafeElevation = true;
+          addMessage("Observation", "Raising the legs can shift the spine — keep a suspected spinal patient flat and inline.", "emergency", true);
+          addClinicalCue("WorkSafeBC 2024: Do not elevate legs on suspected spinal trauma.");
+        } else if (legContraIds.includes(sc.id)) {
+          f.unsafeElevation = true;
+          addMessage("Observation", who + " the legs up, but the patient immediately looks more uncomfortable — elevating legs is contraindicated with chest/respiratory distress, stroke, cardiac, abdominal, or lower-limb crush injuries.", "emergency", true);
+          addClinicalCue("WorkSafeBC 2024: Avoid leg elevation for chest/breathing emergencies, stroke, heart attack, abdominal trauma, or leg fractures/crush.");
+        } else if (sc.suspensionTrauma) {
+          f.unsafeElevation = true;
+          addMessage("Observation", who + " the legs up rapidly — caution: after prolonged harness suspension, aggressively dumping pooled venous blood back to the heart can worsen orthostatic/reflow stress. Keep semi-recumbent or flat per local medical direction.", "emergency", true);
+          addClinicalCue("Suspension trauma: loosen harness leg straps and monitor closely rather than aggressively elevating the legs.");
+        } else if (state.position !== "supine") {
+          addMessage("Observation", "Position the patient supine first before elevating their legs/feet.", "observation");
+        } else if (sc.legElevationHelps && state.expectedTransportOverride !== "load_and_go") {
+          f.legsElevated = true;
+          state.liveVitals.hr = Math.max(68, state.liveVitals.hr - 6);
+          addMessage(sender, who + " the patient's legs/feet up ~20–30 cm while supine. Blood flow returns to the core and the patient reports feeling less dizzy.", tag);
+        } else {
+          f.legsElevated = true;
+          addMessage(sender, who + " the legs up slightly while supine. Note: per WorkSafeBC 2024 guidelines, routine leg elevation is no longer required for trauma shock — keeping the patient flat, still, and warm with bleeding controlled takes priority.", tag);
+        }
+        break;
+      }
+      case "elevate_limb":
+      case "team_elevate_limb": {
+        const byTeam = (cmd.id === "team_elevate_limb");
+        const sender = byTeam ? "Team" : "Observation";
+        const tag = byTeam ? "team" : "observation";
+        const who = byTeam ? "Teammate gently elevates" : "You gently elevate";
+        if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
+          if (sc.id === "s7_crush_leg" && f.hiddenHttFound) {
+            f.limbElevated = true;
+            addMessage(sender, who + " and supports the swollen right wrist (keeping the crushed right leg flat on the ground). Swelling and throbbing in the wrist ease slightly.", tag);
+          } else {
+            addMessage("Observation", "Full limb elevation does NOT stop severe arterial/amputation or crush bleeding (WorkSafeBC 2024: keep the limb supported low/on the ground and rely on direct pinpoint pressure + windlass tourniquet).", "emergency", true);
+            addClinicalCue("WorkSafeBC 2024 Lesson 13.4: Do not fully elevate an amputated or arterial-bleeding limb — focus on direct pressure and tourniquet.");
+          }
+        } else if (sc.limbElevationHelps) {
+          f.limbElevated = true;
+          if (sc.id === "s30_minor_cut_wildcard") {
+            addMessage(sender, who + " the left forearm slightly while keeping pressure over the sterile pad, helping slow the minor venous ooze and ease throbbing.", tag);
+          } else {
+            addMessage(sender, who + " and supports the swollen injured limb, helping reduce localized swelling and throbbing.", tag);
+          }
+        } else {
+          addMessage("Observation", "No minor extremity swelling or sprain requires limb elevation on this call.", "observation");
+        }
+        break;
+      }
       case "team_setup_move":
         f.teamSetupMove = true;
         addMessage("Team", "Team positioned along the patient's shoulders, hips, and legs, ready to move on your count.", "team");
@@ -358,7 +425,9 @@
         break;
       case "clear_airway":
         if (state.vomitingActive) {
-          if (f.packaged && !f.boardTiltedForVomit) {
+          if (["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) {
+            addMessage("Observation", "The oxygen mask is still strapped over the patient's face and filling with emesis — remove the mask from the Kit first so you can clear the airway!", "emergency", true);
+          } else if (f.packaged && !f.boardTiltedForVomit) {
             addMessage("Observation", "Patient is strapped supine on the board — fluid continues pooling in the throat! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
           } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Fluid continues to pool in the back of the throat while the patient is supine.", "emergency", true);
@@ -572,7 +641,9 @@
       case "head_to_toe":
         checkSecondaryOrder(sc);
         f.headToToeDone = true;
+        let cueHttNow = false;
         if (sc.hiddenHtt && !(sc.hiddenHtt.zone === "back" && state.position === "supine")) {
+          if (!f.hiddenHttFound) cueHttNow = true;
           f.hiddenHttFound = true;
         }
         addMessage("Observation",
@@ -585,6 +656,9 @@
           "• Legs: " + sc.inspectZones.legs +
           (state.position === "supine" ? "\n• Back: Not visible while supine." : "\n• Back: " + sc.inspectZones.back),
           "observation");
+        if (cueHttNow && sc.hiddenHtt) {
+          addClinicalCue("Secondary finding spotted (" + sc.hiddenHtt.title + ") — " + sc.hiddenHtt.note);
+        }
         break;
       case "inspect_head":
       case "inspect_neck":
@@ -599,10 +673,15 @@
         } else if ((zone === "chest" || zone === "abdomen" || zone === "head") && state.position === "prone") {
           addMessage("Observation", "Anterior " + zone + " is not accessible while patient is prone.", "observation");
         } else {
+          let cueZoneNow = false;
           if (sc.hiddenHtt && sc.hiddenHtt.zone === zone) {
+            if (!f.hiddenHttFound) cueZoneNow = true;
             f.hiddenHttFound = true;
           }
           addMessage("Observation", "Inspect " + zone + ": " + sc.inspectZones[zone], "observation");
+          if (cueZoneNow && sc.hiddenHtt) {
+            addClinicalCue("Secondary finding spotted (" + sc.hiddenHtt.title + ") — " + sc.hiddenHtt.note);
+          }
         }
         break;
       }
@@ -723,11 +802,17 @@
           } else if (sc.locType === "semi") {
             const rawPt = sc.whatHappened.startsWith("Patient:") ? sc.whatHappened : sc.questions.orientation;
             addMessage("Patient", slurText(rawPt), "patient");
+            addClinicalCue("Patient is slurring words and sounds confused about what happened — check LOC/orientation and assess for hypoxia, hypoglycemia, or head injury.");
           } else {
             const ptReply = sc.whatHappened.startsWith("Patient:")
               ? stripSpeechSpoiler(sc.whatHappened)
               : stripSpeechSpoiler(sc.questions.pain || sc.questions.orientation);
             addMessage("Patient", ptReply, "patient");
+            if (sc.isCopd || state.liveVitals.spo2 < 90 || state.liveVitals.rr >= 26) {
+              addClinicalCue("Patient is speaking in short bursts / struggling to catch their breath — sign of severe respiratory distress/hypoxia.");
+            } else if (sc.id === "s22_stroke_golden_hour") {
+              addClinicalCue("Speech is garbled with one-sided deficit — run a FAST exam and note exact onset time (Golden Hour RTC).");
+            }
           }
         } else {
           // Default (if typed via search bar without LPO/Patient button)
@@ -742,6 +827,11 @@
           const isTalking = sc.locType === "conscious" || sc.locType === "semi";
           const txtOut = isTalking ? stripSpeechSpoiler(sc.questions.orientation) : sc.questions.orientation;
           addMessage(isTalking ? "Patient" : "Observation", txtOut, isTalking ? "patient" : "observation");
+          if (sc.locType === "semi") {
+            addClinicalCue("Patient is disoriented and slurring words — decreased LOC (AVPU: Verbal). Consider hypoxia, hypoglycemia, hypothermia, or post-ictal state.");
+          } else if (sc.id === "s22_stroke_golden_hour") {
+            addClinicalCue("Slurred speech and left-sided weakness — classic acute stroke presentation. Perform FAST and prioritize rapid transport / ETV rendezvous.");
+          }
         }
         break;
       case "acr_ppqrrst":
@@ -926,7 +1016,7 @@
   // ==================== FIRST AID KIT EXECUTION ====================
   function executeKitAction(item, act) {
     const state = OFA.state;
-    const { getCommandLabel, getActiveScenario, addMessage, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
+    const { getCommandLabel, getActiveScenario, addMessage, addClinicalCue, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
     if (!state || !item || !act) return;
     hideAutocomplete();
     $("commandInput").value = "";
@@ -945,13 +1035,20 @@
     }
     const left = state.kitCounts[item.id] ?? item.qty;
 
-    if (item.consumable && left <= 0) {
-      showToast("Out of " + item.name + " in kit!");
-      return;
-    }
-
-    if (item.consumable) {
-      state.kitCounts[item.id] = Math.max(0, left - 1);
+    if (!state.kitApplied) state.kitApplied = {};
+    if (act.isRemove) {
+      if (typeof OFA.isKitItemApplied === "function" && !OFA.isKitItemApplied(item)) {
+        addMessage("Observation", item.name + " is not currently applied.", "observation");
+        return;
+      }
+    } else {
+      if (item.consumable && left <= 0) {
+        showToast("Out of " + item.name + " in kit!");
+        return;
+      }
+      if (item.consumable) {
+        state.kitCounts[item.id] = Math.max(0, left - 1);
+      }
     }
 
     addMessage("You", "Kit: " + item.name + " (" + act.label + ")", "user");
@@ -1039,7 +1136,9 @@
         break;
       case "kit_suction_use":
         if (state.vomitingActive) {
-          if (f.packaged && !f.boardTiltedForVomit) {
+          if (["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) {
+            addMessage("Observation", "The oxygen mask is still strapped over the patient's mouth — remove the mask from the Kit first before suctioning!", "emergency", true);
+          } else if (f.packaged && !f.boardTiltedForVomit) {
             addMessage("Observation", "Patient is strapped supine on the board — suction alone cannot stop pooling! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
           } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Suction clears some fluid, but emesis continues pooling in the throat while supine.", "emergency", true);
@@ -1093,6 +1192,7 @@
         break;
       case "kit_eye_pad_apply":
         f.woundDressed = true;
+        state.kitApplied.kit_eye_pad = true;
         addMessage("Observation", "Eye Dressing Pad & Shield applied gently over the injured eye.", "observation");
         break;
       case "kit_shears_cut":
@@ -1106,11 +1206,13 @@
 
       // Splinting & Spinal
       case "kit_splint_apply":
+        state.kitApplied.kit_splint = true;
       case "kit_tri_use":
       case "kit_elastic_wrap":
         addMessage("Observation", item.name + " applied to support and immobilize the injured extremity; distal circulation/sensation rechecked.", "observation");
         break;
       case "kit_cold_apply":
+        state.kitApplied.kit_cold_pack = true;
         addMessage("Observation", "Instant Cold Pack activated, wrapped, and applied to reduce localized swelling.", "observation");
         break;
       case "kit_collar_apply":
@@ -1175,6 +1277,7 @@
       case "kit_emerg_blanket_cover":
       case "kit_wool_cover":
         f.blanketApplied = true;
+        state.kitApplied[item.id] = true;
         addMessage("Observation", item.name + " tucked around the patient to preserve body heat and manage shock.", "observation");
         break;
       case "kit_wool_pillow":
@@ -1189,6 +1292,60 @@
               : "Wool blanket folded neatly under the patient's head for support and comfort.",
             sc.locType === "conscious" ? "patient" : "observation");
         }
+        break;
+      // Remove / Close actions for applied Kit items
+      case "kit_o2_close":
+        state.o2TankOpen = false;
+        state.o2Flow = "Off";
+        addMessage("Observation", "Oxygen cylinder valve closed and flow bled back to Off (0 LPM).", "observation");
+        break;
+      case "kit_pulse_ox_remove":
+        state.pulseOxAttached = false;
+        addMessage("Observation", "Digital Pulse Oximeter removed from the patient's finger.", "observation");
+        break;
+      case "kit_nrb_remove":
+      case "kit_rebreather_remove":
+      case "kit_nc_remove":
+      case "kit_pocket_mask_remove":
+      case "kit_bvm_remove":
+        state.o2Device = "none";
+        addMessage("Observation", item.name + " removed from the patient's face." + (state.vomitingActive ? " Mouth is now accessible for suctioning and clearing!" : ""), "observation");
+        break;
+      case "kit_aed_remove":
+        f.aedApplied = false;
+        state.aedPhase = "off";
+        addMessage("Observation", "AED pads removed from the patient's chest.", "observation");
+        break;
+      case "kit_tq_remove":
+        addMessage("Observation", "STOP: Never loosen or remove a tourniquet in the field once applied — doing so can restart fatal hemorrhage. Leave it secured and visible for hospital staff.", "emergency", true);
+        addClinicalCue("WorkSafeBC 2024: Once a tourniquet is applied and bleeding is controlled, never remove it in the field.");
+        break;
+      case "kit_eye_pad_remove":
+        state.kitApplied.kit_eye_pad = false;
+        addMessage("Observation", "Eye Dressing Pad & Shield removed for reassessment.", "observation");
+        break;
+      case "kit_splint_remove":
+        state.kitApplied.kit_splint = false;
+        addMessage("Observation", "Padded Malleable Splint removed from the limb.", "observation");
+        break;
+      case "kit_cold_remove":
+        state.kitApplied.kit_cold_pack = false;
+        addMessage("Observation", "Instant Cold Pack removed from the injury site.", "observation");
+        break;
+      case "kit_collar_remove":
+        f.collarApplied = false;
+        addMessage("Observation", "Cervical Collar removed." + (sc.cSpineRequired ? " Maintain manual inline C-spine stabilization!" : ""), sc.cSpineRequired ? "emergency" : "observation", sc.cSpineRequired);
+        break;
+      case "kit_emerg_blanket_remove":
+        state.kitApplied.kit_emerg_blanket = false;
+        if (!state.kitApplied.kit_wool_blanket) f.blanketApplied = false;
+        addMessage("Observation", "Emergency Blanket pulled back / removed.", "observation");
+        break;
+      case "kit_wool_remove":
+        state.kitApplied.kit_wool_blanket = false;
+        f.comfortPillow = false;
+        if (!state.kitApplied.kit_emerg_blanket) f.blanketApplied = false;
+        addMessage("Observation", "Wool Blanket removed.", "observation");
         break;
     }
 
