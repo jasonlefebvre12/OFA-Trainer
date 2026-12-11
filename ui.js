@@ -1,4 +1,4 @@
-// WorkSafeBC OFA & Mine Rescue — Main Menu, Session & Core UI (ui.js — clean build)
+// WorkSafeBC OFA & Mine Rescue — Main Menu, Session & Core UI (ui.js)
 (function (OFA) {
   "use strict";
 
@@ -233,6 +233,10 @@
       vomitDelayTurns: 0,
       vomitPenalty: false,
       turnedSideForVomit: false,
+      seizureTriggered: false,
+      seizureActive: false,
+      seizureCleared: false,
+      seizureRestraintError: false,
       flags: {
         ppeMedical: false,
         glovesContaminated: false,

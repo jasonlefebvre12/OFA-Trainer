@@ -61,6 +61,10 @@
             state.liveVitals.hr = 0;
             state.liveVitals.rr = 0;
             state.liveVitals.spo2 = 0;
+          } else if (ev.type === "seizure") {
+            state.seizureTriggered = true;
+            state.seizureActive = true;
+            state.seizureCleared = false;
           } else if (ev.type === "escalate_rtc") {
             state.expectedTransportOverride = ev.newTransport || "load_and_go";
             if (ev.hr) state.liveVitals.hr = ev.hr;

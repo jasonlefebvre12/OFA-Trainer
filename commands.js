@@ -66,9 +66,10 @@ window.COMMAND_CATALOG = [
     "id": "scene_safety",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Assess scene safety & hazards",
+    "label": "Is the scene safe?",
     "aliases": [
       "scene safe",
+      "is the scene safe",
       "hazards",
       "survey",
       "lockout",
@@ -79,27 +80,34 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "assess_moi",
+    "id": "ask_what_happened",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Assess mechanism of injury (MOI)",
+    "label": "What happened?",
     "aliases": [
+      "what happened",
+      "ask",
       "moi",
       "mechanism",
       "mechanism of injury",
       "how injured",
       "fall",
-      "impact"
+      "impact",
+      "bystander",
+      "story",
+      "witness",
+      "lpo"
     ]
   },
   {
     "id": "check_patients",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Check number of patients & bystanders",
+    "label": "How many patients and bystanders?",
     "aliases": [
-      "number of patients",
       "how many patients",
+      "number of patients",
+      "patients",
       "bystanders",
       "triage",
       "count",
@@ -110,8 +118,9 @@ window.COMMAND_CATALOG = [
     "id": "check_gases",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Check known / suspected mine gases & readings",
+    "label": "Any common gases in that area?",
     "aliases": [
+      "common gases",
       "mine gases",
       "gas readings",
       "co",
@@ -127,29 +136,33 @@ window.COMMAND_CATALOG = [
     "id": "lookup_sds",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Look up SDS (Safety Data Sheet / chemical info)",
+    "label": "Can you look up the SDS sheet for suspected chemical or gas?",
     "aliases": [
       "sds",
+      "sds sheet",
       "msds",
       "safety data sheet",
       "chemical",
       "hazmat",
       "acid",
       "hydraulic",
-      "diesel"
+      "diesel",
+      "gas"
     ]
   },
   {
     "id": "call_merp",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Call MERP / request ambulance & mine rescue backup",
+    "label": "Activate MERP, have an ambulance inbound and second team standing by.",
     "aliases": [
       "merp",
+      "activate merp",
       "911",
       "ambulance",
       "ems",
       "backup",
+      "second team",
       "radio",
       "dispatch",
       "mine emergency response plan"
@@ -159,12 +172,13 @@ window.COMMAND_CATALOG = [
     "id": "call_stars",
     "cat": "Scene Safety & Survey",
     "minLevel": 1,
-    "label": "Call STARS (Flight Medic / Medical Consult)",
+    "label": "Call STARS for a medical consult.",
     "aliases": [
       "stars",
       "call stars",
       "flight medic",
       "medical control",
+      "medical consult",
       "consult",
       "phone",
       "help",
@@ -1091,19 +1105,6 @@ window.COMMAND_CATALOG = [
       "nitro",
       "nitroglycerin",
       "epipen"
-    ]
-  },
-  {
-    "id": "ask_what_happened",
-    "cat": "Patient Questions",
-    "minLevel": 1,
-    "label": "Ask what happened",
-    "aliases": [
-      "ask",
-      "what happened",
-      "bystander",
-      "story",
-      "witness"
     ]
   },
   {

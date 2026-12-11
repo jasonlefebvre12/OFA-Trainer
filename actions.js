@@ -124,7 +124,12 @@
 
       // 4. Positioning, C-Spine & Support
       case "take_cspine":
-        handleCSpineHandoff(sc, "you", "cspine", "Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
+        if (state.seizureActive) {
+          state.seizureRestraintError = true;
+          addMessage("Observation", "Patient is actively seizing! Do NOT hold C-spine or restrain them — call 'Advise stand clear of patient' and let them seize safely.", "emergency", true);
+        } else {
+          handleCSpineHandoff(sc, "you", "cspine", "Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
+        }
         break;
       case "team_take_cspine":
         handleCSpineHandoff(sc, "team", "cspine", "Team", "Teammate takes manual inline C-spine stabilization at the head. Your hands are free.", "team");
@@ -409,7 +414,17 @@
         break;
       case "advise_stand_clear":
         state.standClearAdvised = true;
-        addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
+        if (state.seizureActive) {
+          state.seizureActive = false;
+          state.seizureCleared = true;
+          f.cSpineHeld = false;
+          f.cSpinePassedOff = false;
+          f.cSpineHolder = "";
+          f.cSpineGrip = "";
+          addMessage("Team", "You call out: 'Stand clear!' Everyone releases the patient (including C-spine), clears hard objects away, and lets them seize safely. After ~60 seconds, convulsions stop and the patient is post-ictal — reassess ABCs and protect the airway.", "team");
+        } else {
+          addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
+        }
         break;
 
 
@@ -904,7 +919,10 @@
         }
         break;
       case "kit_opa_insert":
-        if (sc.locType === "conscious" || sc.locType === "semi") {
+        if (state.seizureActive) {
+          state.seizureRestraintError = true;
+          addMessage("Observation", "Patient is actively seizing! NEVER force an OPA or anything into the mouth during a seizure — call 'Advise stand clear of patient' and wait until convulsions stop.", "emergency", true);
+        } else if (sc.locType === "conscious" || sc.locType === "semi") {
           state.vomitTriggered = true;
           state.vomitingActive = true;
           state.turnedSideForVomit = false;

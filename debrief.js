@@ -29,7 +29,8 @@
     gradeItem("MOI & 'What happened' gathered", f.askedWhatHappened || f.moiAssessed, 8, "Ask what happened / assess MOI to determine C-spine and hidden trauma risk.");
     gradeItem("MERP / ambulance & backup requested", f.merpCalled, 6, "Activate MERP early for backup, AED, and ambulance.");
     gradeItem("LOC (AVPU / Sternum Rub) checked", f.locChecked || f.sternumRubDone, 6, "Assess Level of Consciousness immediately on patient contact.");
-    gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked, 8, "Always check airway patency and breathing quality.");
+    const verbalABConfirmed = (sc.locType === "conscious" && !sc.chokingType && !(sc.isCardiacArrest || state.dynamicArrest)) && (f.introConsent || f.locChecked || f.askedWhatHappened || f.askedOrientation);
+    gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked || verbalABConfirmed, 8, "Always check airway patency and breathing quality (or confirm via verbal contact on a conscious, talking patient).");
     if (sc.id === "s6_cardiac_chest") {
       gradeItem("Chest pain assessment (PPQRRST / RBS)", f.askedPain || f.rbsDone, 8, "On chest pain calls, perform a PPQRRST pain assessment (part of SAMPLES) in place of a trauma RBS.");
     } else {
@@ -104,6 +105,10 @@
     if (state.vomitTriggered) {
       const vomitOk = state.vomitCleared && !state.vomitPenalty;
       gradeItem("Hard Mode Airway Emergency (side-roll + clear/suction)", vomitOk, 12, "When vomiting occurs, immediately roll the patient onto their side (with C-spine control if indicated) and suction/clear the airway.");
+    }
+    if (state.seizureTriggered) {
+      const seizureOk = state.seizureCleared && !state.seizureRestraintError;
+      gradeItem("Seizure Management (advised stand clear, let patient seize safely)", seizureOk, 12, "During an active seizure, call 'Advise stand clear of patient', release all holds (including C-spine), never put anything in the mouth, and reassess ABCs once convulsions stop.");
     }
 
     score = Math.max(0, Math.min(105, score));
