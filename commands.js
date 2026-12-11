@@ -1,6 +1,6 @@
 // WorkSafeBC OFA & Mine Rescue — 6-Bucket Functional Actions Catalog
 // Sorted alphabetically inside each bucket so the UI never gives away the clinical sequence.
-// Supports [LPO]/[Patient] pairs under Talk & Radio, [You]/[Team] pairs, Devices (ZOLL AED 3 / O2 Dial / Pulse Ox / 5-Gas).
+// Supports [LPO]/[Patient] pairs under Talk & Radio, [You]/[Team] pairs, Devices (AED pads / O2 Dial / Pulse Ox / 5-Gas).
 
 window.COMMAND_CATEGORIES = [
   "Talk & Radio",
@@ -165,6 +165,23 @@ window.COMMAND_CATALOG = [
       "hi"
     ],
     "talkPair": true
+  },
+  {
+    "id": "advise_stand_clear",
+    "cat": "Talk & Radio",
+    "minLevel": 1,
+    "label": "Don't touch the patient, stand clear!",
+    "aliases": [
+      "stand clear",
+      "clear",
+      "everyone clear",
+      "advise stand clear",
+      "don't touch",
+      "aed clear",
+      "dont touch",
+      "dont touch the patient",
+      "don't touch the patient"
+    ]
   },
   {
     "id": "handover_ems",
@@ -924,20 +941,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "advise_stand_clear",
-    "cat": "Treat & Intervene",
-    "minLevel": 1,
-    "label": "Advise stand clear of patient",
-    "aliases": [
-      "stand clear",
-      "clear",
-      "everyone clear",
-      "advise stand clear",
-      "don't touch",
-      "aed clear"
-    ]
-  },
-  {
     "id": "direct_pressure",
     "cat": "Treat & Intervene",
     "minLevel": 1,
@@ -1193,6 +1196,22 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
+    "id": "apply_aed_pads",
+    "cat": "Devices",
+    "minLevel": 1,
+    "label": "Apply AED pads to chest",
+    "aliases": [
+      "apply aed",
+      "apply pads",
+      "aed pads",
+      "attach pads",
+      "place pads",
+      "defib pads",
+      "zoll pads",
+      "pads"
+    ]
+  },
+  {
     "id": "check_gas_monitor",
     "cat": "Devices",
     "minLevel": 1,
@@ -1211,25 +1230,15 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "open_aed_console",
+    "id": "remove_aed_pads",
     "cat": "Devices",
     "minLevel": 1,
-    "label": "Open ZOLL AED 3 Console",
+    "label": "Remove AED pads from chest",
     "aliases": [
-      "aed",
-      "zoll",
-      "zoll aed",
-      "aed console",
-      "aed screen",
-      "shock",
-      "shock patient",
-      "deliver shock",
-      "analyze",
-      "analyse",
-      "analyze shock",
-      "defib",
-      "defibrillate",
-      "aed shock"
+      "remove aed pads",
+      "remove pads",
+      "take off pads",
+      "pull pads"
     ]
   },
   {

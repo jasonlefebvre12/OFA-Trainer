@@ -701,6 +701,34 @@
           OFA.openAedConsole();
         }
         return;
+      case "apply_aed_pads":
+        if (state.kitAvailable === false) {
+          addMessage("Observation", "The AED and pads have not arrived on scene yet — continue CPR until your team arrives with the kit.", "observation");
+        } else if (state.position !== "supine") {
+          addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
+        } else if (!f.exposed) {
+          addMessage("Observation", "Clothing is still covering the chest — defibrillation pads cannot be applied over coveralls/shirt.", "observation");
+          addClinicalCue("ZOLL AED 3 prompt: 'CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST.' Use Trauma Shears (Cut) from the Kit before applying AED pads.");
+        } else {
+          f.aedApplied = true;
+          state.standClearAdvised = false;
+          if (sc.isCardiacArrest || state.dynamicArrest) {
+            state.aedPhase = "awaiting_clear_analyze";
+            addMessage("Team", "AED pads applied to the bare, dry chest." + (state.aedPoweredOn ? " ZOLL AED 3: 'DON'T TOUCH PATIENT. ANALYZING.'" : " Open the AED in the Kit to power on and analyze."), "team");
+          } else {
+            addMessage("Team", "AED pads applied to the bare chest." + (state.aedPoweredOn ? " ZOLL AED 3: 'NO SHOCK ADVISED.'" : ""), "team");
+          }
+        }
+        break;
+      case "remove_aed_pads":
+        if (!f.aedApplied) {
+          addMessage("Observation", "No AED pads are currently applied.", "observation");
+        } else {
+          f.aedApplied = false;
+          state.aedPhase = "off";
+          addMessage("Observation", "AED pads removed from the patient's chest.", "observation");
+        }
+        break;
       case "adjust_pulse_ox":
         if (!state.pulseOxAttached) {
           addMessage("Observation", "Pulse oximeter is not attached yet — apply it from the First Aid Kit first.", "observation");
@@ -1085,7 +1113,7 @@
       }
     }
 
-    addMessage("You", "Kit: " + item.name + " (" + act.label + ")", "user");
+    if (act.id !== "kit_aed_open") addMessage("You", "Kit: " + item.name + " (" + act.label + ")", "user");
 
     switch (act.id) {
       // Oxygen & Airway
@@ -1121,6 +1149,11 @@
         state.o2Device = "pocket";
         addMessage("Observation", "CPR Pocket Mask sealed over patient's nose and mouth with one-way valve ready.", "observation");
         break;
+      case "kit_aed_open":
+        if (typeof OFA.openAedConsole === "function") {
+          OFA.openAedConsole();
+        }
+        return;
       case "kit_aed_apply":
         if (state.position !== "supine") {
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");

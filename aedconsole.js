@@ -344,7 +344,7 @@
         </div>
 
         <div class="zoll-controls">
-          <button id="zollStandClearBtn" class="zoll-ctrl-btn clear-btn" type="button">Advise Stand Clear</button>
+          <button id="zollStandClearBtn" class="zoll-ctrl-btn clear-btn" type="button">Don't Touch, Stand Clear!</button>
           <button id="zollAnalyzeBtn" class="zoll-ctrl-btn primary" type="button">Analyze Rhythm</button>
           <button id="zollCloseBtn" class="zoll-ctrl-btn close-span" type="button">Close AED Console</button>
         </div>
@@ -418,7 +418,7 @@
     childBtn.classList.toggle("active", !!state.aedChildMode);
 
     clearBtn.classList.toggle("done", !!state.standClearAdvised);
-    clearBtn.textContent = state.standClearAdvised ? "Stand Clear: YES" : "Advise Stand Clear";
+    clearBtn.textContent = state.standClearAdvised ? "Stand Clear: YES" : "Don't Touch, Stand Clear!";
 
     modePill.textContent = state.aedChildMode ? "CHILD (50-85J)" : "ADULT (120-200J)";
     modePill.className = "zoll-mode-pill" + (state.aedChildMode ? " child" : "");
@@ -442,27 +442,31 @@
     let mainCls = "zoll-prompt-main";
     let subText = "";
 
+    const hintsOn = !!state.hintsEnabled;
+
     if (!padsOn) {
-      topLeft.textContent = "UNIT OK • PLUGGED IN";
-      mainText = "ATTACH PADS TO PATIENT'S BARE CHEST";
+      topLeft.textContent = "UNIT OK";
+      mainText = (hintsOn && !f.exposed)
+        ? "CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST"
+        : (hintsOn ? "ATTACH PADS TO PATIENT'S BARE CHEST" : "CHECK PADS");
       mainCls = "zoll-prompt-main warn";
-      subText = !f.exposed
-        ? "CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST (Kit -> Shears / AED Apply)"
-        : "Apply AED Pads from First Aid Kit";
+      subText = hintsOn
+        ? (!f.exposed ? "Use Trauma Shears (Cut) in Kit, then Apply AED Pads in Actions -> Devices" : "Apply AED Pads in Actions -> Devices")
+        : "";
     } else if (state.roscAchieved) {
-      topLeft.textContent = "ROSC • MONITORING";
+      topLeft.textContent = "MONITORING";
       ecgKind = "nsr";
       ecgColor = "#4ade80";
       mainText = "NO SHOCK ADVISED";
       mainCls = "zoll-prompt-main good";
-      subText = "Check pulse & breathing — maintain airway / O2";
+      subText = hintsOn ? "Check pulse & breathing — maintain airway / O2" : "";
     } else if (!isArrest) {
-      topLeft.textContent = "ECG MONITORING";
+      topLeft.textContent = "MONITORING";
       ecgKind = "nsr";
       ecgColor = "#4ade80";
       mainText = "NO SHOCK ADVISED";
       mainCls = "zoll-prompt-main good";
-      subText = "Organized rhythm detected — do not shock";
+      subText = hintsOn ? "Organized rhythm detected — do not shock" : "";
     } else if (state.aedPhase === "awaiting_clear_shock") {
       const nextJ = state.aedChildMode
         ? ([50, 70, 85][Math.min(2, state.aedShocksDelivered || 0)])
@@ -470,27 +474,27 @@
       topLeft.textContent = "CHARGED " + nextJ + "J";
       ecgKind = "vf";
       ecgColor = "#f87171";
-      mainText = "SHOCK ADVISED — PRESS FLASHING SHOCK BUTTON";
+      mainText = "SHOCK ADVISED";
       mainCls = "zoll-prompt-main danger";
-      subText = state.standClearAdvised
-        ? "Everyone clear — press orange ⚡ button now!"
-        : "DON'T TOUCH PATIENT! Call 'Advise Stand Clear' first!";
+      subText = hintsOn
+        ? (state.standClearAdvised ? "Everyone clear — press flashing ⚡ button now" : "DON'T TOUCH PATIENT! Call 'Advise Stand Clear' first")
+        : "";
     } else if (state.aedPhase === "cpr") {
       topLeft.textContent = "DEPTH 2.1 in • RATE 107 cpm";
       ecgKind = (sc.aedNoShockCount && (state.aedAnalyzeCount || 0) <= sc.aedNoShockCount) ? "asystole" : "vf";
       ecgColor = "#c084fc";
-      mainText = "START CPR — GOOD COMPRESSIONS";
+      mainText = "START CPR";
       mainCls = "zoll-prompt-main";
-      subText = "Perform 30:2 compressions, then re-analyze rhythm";
+      subText = hintsOn ? "Perform 30:2 compressions, then re-analyze rhythm" : "";
     } else {
       topLeft.textContent = "ECG READY";
       ecgKind = (sc.aedNoShockCount && (state.aedAnalyzeCount || 0) < sc.aedNoShockCount) ? "asystole" : "vf";
       ecgColor = "#fb923c";
       mainText = "DON'T TOUCH PATIENT. ANALYZING";
       mainCls = "zoll-prompt-main warn";
-      subText = state.standClearAdvised
-        ? "Stand Clear confirmed — tap Analyze Rhythm"
-        : "Tap 'Advise Stand Clear', then 'Analyze Rhythm'";
+      subText = hintsOn
+        ? (state.standClearAdvised ? "Stand Clear confirmed — tap Analyze Rhythm" : "Tap 'Advise Stand Clear', then 'Analyze Rhythm'")
+        : "";
     }
 
     if (tempPrompt) {
@@ -546,7 +550,7 @@
     const state = OFA.state;
     if (!state) return;
     state.standClearAdvised = true;
-    OFA.addMessage("You", "Advise stand clear of patient", "user");
+    OFA.addMessage("You", "Don't touch the patient, stand clear!", "user");
     OFA.addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
     OFA.advanceTurnEvents("advise_stand_clear");
     OFA.updateGameHeader();
@@ -566,8 +570,11 @@
       return;
     }
     if (!f.aedApplied) {
-      renderAedConsole("ATTACH PADS TO PATIENT'S BARE CHEST", "warn");
-      OFA.addMessage("Observation", "ZOLL AED 3: 'ATTACH PADS TO PATIENT'S BARE CHEST.' Apply AED pads from the First Aid Kit first.", "observation");
+      const msg = state.hintsEnabled
+        ? (!f.exposed ? "CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST" : "ATTACH PADS TO PATIENT'S BARE CHEST")
+        : "CHECK PADS";
+      renderAedConsole(msg, "warn");
+      OFA.addMessage("Observation", "ZOLL AED 3: '" + msg + ".'", "observation");
       return;
     }
     if (!(sc.isCardiacArrest || state.dynamicArrest)) {

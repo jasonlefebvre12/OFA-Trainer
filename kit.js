@@ -246,25 +246,20 @@ window.KIT_ITEMS = [
     "consumable": false,
     "actions": [
       {
-        "id": "kit_aed_apply",
-        "label": "Apply",
+        "id": "kit_aed_open",
+        "label": "Open",
         "style": "primary",
         "aliases": [
           "aed",
+          "zoll",
+          "zoll aed",
+          "aed console",
+          "aed screen",
+          "open aed",
           "defib",
           "defibrillator",
           "shock",
-          "pads"
-        ]
-      },
-      {
-        "id": "kit_aed_remove",
-        "label": "Remove",
-        "style": "secondary",
-        "isRemove": true,
-        "aliases": [
-          "remove aed",
-          "remove pads"
+          "analyze"
         ]
       }
     ]

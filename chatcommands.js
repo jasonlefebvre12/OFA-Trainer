@@ -168,10 +168,14 @@
       if (!f.askedWhatHappened) suggestions.push("ask_what_happened");
       if (!f.introConsent) suggestions.push("dont_move_intro");
       else if ((sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") && !f.sternumRubDone && !state.vomitTriggered) suggestions.push("sternum_rub");
-      if ((sc.isCardiacArrest || state.dynamicArrest) && !f.cprStarted) suggestions.push("start_cpr", "kit_aed_apply");
+      if ((sc.isCardiacArrest || state.dynamicArrest) && !f.cprStarted) suggestions.push("start_cpr", "kit_aed_open");
+      if ((sc.isCardiacArrest || state.dynamicArrest) && !f.aedApplied) {
+        if (!f.exposed) suggestions.push("kit_shears_cut");
+        else suggestions.push("apply_aed_pads");
+      }
       if ((sc.isCardiacArrest || state.dynamicArrest) && f.aedApplied && (state.aedPhase === "awaiting_clear_analyze" || state.aedPhase === "awaiting_clear_shock")) {
         if (!state.standClearAdvised) suggestions.push("advise_stand_clear");
-        suggestions.push("open_aed_console");
+        suggestions.push("kit_aed_open");
       }
       if (!f.rbsDone) suggestions.push("rbs");
       if (sc.bleedType !== "none" && !f.bleedControlled) {
