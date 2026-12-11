@@ -726,8 +726,7 @@
             " | CO: " + sc.gases.readings.CO +
             " | H2S: " + sc.gases.readings.H2S +
             " | LEL: " + sc.gases.readings.LEL +
-            "
-" + sc.gases.summary,
+            "\n" + sc.gases.summary,
             "gas");
         }
         break;
@@ -1125,6 +1124,13 @@
       case "kit_aed_apply":
         if (state.position !== "supine") {
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
+        } else if (!f.exposed) {
+          state.aedPoweredOn = true;
+          if (!state.aedStartTime) state.aedStartTime = Date.now();
+          addMessage("Team", "ZOLL AED 3 powered on ('UNIT OK'). Prompt: 'CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST.' Use Trauma Shears (Cut) from the Kit to expose the chest before applying AED pads.", "team");
+          if (typeof OFA.openAedConsole === "function") {
+            setTimeout(() => OFA.openAedConsole(), 120);
+          }
         } else {
           f.aedApplied = true;
           state.aedPoweredOn = true;
@@ -1132,9 +1138,9 @@
           state.standClearAdvised = false;
           if (sc.isCardiacArrest || state.dynamicArrest) {
             state.aedPhase = "awaiting_clear_analyze";
-            addMessage("Team", "ZOLL AED 3 powered on ('UNIT OK') and pads applied to bare, dry chest. Prompt: 'DON'T TOUCH PATIENT. ANALYZING.'", "team");
+            addMessage("Team", "ZOLL AED 3 pads applied to the exposed, dry chest. Prompt: 'DON'T TOUCH PATIENT. ANALYZING.'", "team");
           } else {
-            addMessage("Team", "ZOLL AED 3 powered on ('UNIT OK') and pads applied to bare chest. Prompt: 'NO SHOCK ADVISED.'", "team");
+            addMessage("Team", "ZOLL AED 3 pads applied to the exposed chest. Prompt: 'NO SHOCK ADVISED.'", "team");
           }
           if (typeof OFA.openAedConsole === "function") {
             setTimeout(() => OFA.openAedConsole(), 120);
