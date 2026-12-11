@@ -28,7 +28,14 @@
     gradeItem("Number of patients & bystanders checked", f.patientsChecked, 5, "Confirm total patient count and bystander availability early.");
     gradeItem("MOI & 'What happened' gathered", f.askedWhatHappened || f.moiAssessed, 8, "Ask what happened / assess MOI to determine C-spine and hidden trauma risk.");
     gradeItem("MERP / ambulance & backup requested", f.merpCalled, 6, "Activate MERP early for backup, AED, and ambulance.");
-    gradeItem("LOC (AVPU / Sternum Rub) checked", f.locChecked || f.sternumRubDone, 6, "Assess Level of Consciousness immediately on patient contact.");
+    const isUnresponsiveToVoice = (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest");
+    const locPassed = isUnresponsiveToVoice
+      ? (f.sternumRubDone || f.locChecked || (f.introConsent && state.vomitTriggered))
+      : (f.introConsent || f.locChecked || f.sternumRubDone || f.askedWhatHappened || f.askedOrientation);
+    const locNote = isUnresponsiveToVoice
+      ? "When a patient doesn't respond to your intro, apply a painful stimulus (nail bed pinch / trapezius squeeze) to confirm they are truly unresponsive — unless an immediate airway emergency (like vomiting) takes priority."
+      : "Make verbal contact on approach (your intro counts as your first LOC check).";
+    gradeItem("LOC assessed (verbal contact / painful stimulus if unresponsive)", locPassed, 6, locNote);
     const verbalABConfirmed = (sc.locType === "conscious" && !sc.chokingType && !(sc.isCardiacArrest || state.dynamicArrest)) && (f.introConsent || f.locChecked || f.askedWhatHappened || f.askedOrientation);
     gradeItem("Airway & Breathing assessed", f.breathingChecked || f.airwayChecked || verbalABConfirmed, 8, "Always check airway patency and breathing quality (or confirm via verbal contact on a conscious, talking patient).");
     if (sc.id === "s6_cardiac_chest") {
@@ -44,6 +51,13 @@
       gradeItem("Reassessed ABCs after major patient move / packaging", f.abcReassessedAfterMove && !f.abcDueAfterMove, 10, "Always reassess ABCs (Airway, Breathing, Circulation) after any big patient move (log roll, supine roll, recovery position, or spinal packaging).");
     }
     gradeItem("Blanket applied for warmth / shock", f.blanketApplied, 5, "Keep trauma and shock patients warm using an Emergency or Wool Blanket from the Kit.");
+
+    if (sc.hiddenHtt) {
+      gradeItem("Head-to-Toe: Hidden secondary finding discovered (" + sc.hiddenHtt.zone + ")", !!f.hiddenHttFound, 6, "Perform a thorough Head-to-Toe exam (including inspecting the " + sc.hiddenHtt.zone + ") to catch secondary injuries missed during the RBS.");
+      if (f.hiddenHttFound) {
+        gradeItem("Hidden finding managed: " + sc.hiddenHtt.title, !!f.hiddenHttTreated, 6, sc.hiddenHtt.note);
+      }
+    }
 
     if (sc.cSpineRequired) {
       gradeItem("C-Spine stabilization maintained (MOI indicated)", f.cSpineHeld && !f.cSpineBroken, 12, f.selfGripSwitchError ? "C-spine was briefly lost when switching grips without handing off — always alternate back and forth between you and your team." : "MOI indicated spinal risk — hold manual inline C-spine before moving the patient.");

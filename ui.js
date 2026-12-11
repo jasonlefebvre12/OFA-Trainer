@@ -313,6 +313,8 @@
         pulseChecked: false,
         vitalsChecked: false,
         headToToeDone: false,
+        hiddenHttFound: false,
+        hiddenHttTreated: false,
         exposed: false,
         askedWhatHappened: false,
         askedOrientation: false,

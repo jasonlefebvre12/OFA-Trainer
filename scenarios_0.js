@@ -240,7 +240,7 @@ window.SCENARIOS = [
     },
     "rbsFindings": "Bright red pulsing blood soaking through the right forearm coverall sleeve. Patient winces sharply and pulls back: \"Whoa\u2014watch that arm, it's throbbing like crazy!\"",
     "inspectZones": {
-      "head": "Alert, anxious, pale face, beads of sweat on forehead.",
+      "head": "Alert, anxious, pale face, beads of sweat on forehead. Right eye is red, watering, and stinging from a fine hydraulic oil spray missed during the bleed control.",
       "neck": "No pain, trachea midline.",
       "chest": "Rapid, symmetrical chest rise; no bruising.",
       "abdomen": "Soft, non-tender.",
@@ -260,6 +260,15 @@ window.SCENARIOS = [
       "medType": "",
       "glucoseIndicated": false,
       "response": "No patient medications are indicated for traumatic hemorrhage."
+    },
+    "hiddenHtt": {
+      "zone": "head",
+      "title": "Hydraulic oil splash in right eye",
+      "treatActions": [
+        "flush_chemical",
+        "kit_eye_pad_apply"
+      ],
+      "note": "Head-to-Toe revealed hydraulic oil spray in the right eye \u2014 flush with clean water/saline or protect with an eye shield."
     }
   },
   {
@@ -322,7 +331,7 @@ window.SCENARIOS = [
       "abdomen": "Soft, non-tender.",
       "back": "Bruising across left scapula and midline tenderness along upper thoracic spine. Patient winces sharply.",
       "arms": "Left shoulder bruised and painful with movement; radial pulses present bilaterally.",
-      "legs": "No deformity; patient reports mild tingling in left toes."
+      "legs": "Left ankle is noticeably swollen and tender over the lateral malleolus (closed secondary fracture/sprain); pedal pulse intact, mild tingling in left toes."
     },
     "questions": {
       "orientation": "Patient: \"I'm Dave, we're at the crusher deck. I know what day it is, my neck just really hurts.\"",
@@ -336,6 +345,18 @@ window.SCENARIOS = [
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications indicated; prioritize spinal immobilization and transport."
+    },
+    "hiddenHtt": {
+      "zone": "legs",
+      "title": "Swollen, tender left ankle (secondary injury)",
+      "treatActions": [
+        "kit_splint_apply",
+        "kit_cold_apply",
+        "kit_elastic_wrap",
+        "support_limb",
+        "team_support_limb"
+      ],
+      "note": "Head-to-Toe revealed a swollen, tender left ankle \u2014 support/splint or apply a cold pack once spinal priorities are secure."
     }
   },
   {
@@ -389,13 +410,13 @@ window.SCENARIOS = [
         "rrDelta": -1
       }
     },
-    "rbsFindings": "No active bleeding. Silent brow furrow and brief facial grimace when palpating the right palm and lower back.",
+    "rbsFindings": "No active bleeding. Silent brow furrow and brief facial grimace when palpating the charred entry burn on the right palm.",
     "inspectZones": {
       "head": "Contusion on right forehead; patient silently furrows brow when touched.",
       "neck": "Trachea midline, no visible burn.",
       "chest": "Regular rise and fall; keep AED pads nearby due to arrhythmia risk.",
       "abdomen": "Soft, no bruising.",
-      "back": "Charred 4 cm exit burn over left lower lumbar area; slight involuntary twitch and grimace on palpation.",
+      "back": "Hidden 4 cm charred electrical exit burn over the left lower lumbar area; slight involuntary twitch and grimace on palpation.",
       "arms": "Charred entry burn across right palm and fingers; brief facial grimace when touched.",
       "legs": "No deformity; pulses present bilaterally."
     },
@@ -411,6 +432,18 @@ window.SCENARIOS = [
       "medType": "",
       "glucoseIndicated": false,
       "response": "Patient is unconscious; no oral meds."
+    },
+    "hiddenHtt": {
+      "zone": "back",
+      "title": "Hidden electrical exit burn on lower back",
+      "treatActions": [
+        "kit_non_adh_use",
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_roll_2_wrap",
+        "kit_roll_3_wrap"
+      ],
+      "note": "Inspecting the back (during roll/Head-to-Toe) revealed an electrical exit burn on the lower lumbar area \u2014 cover loosely with sterile dry/non-adherent gauze."
     }
   },
   {
@@ -621,7 +654,7 @@ window.SCENARIOS = [
       "chest": "Rapid breathing, clear.",
       "abdomen": "Soft, non-tender.",
       "back": "Intact.",
-      "arms": "Gripping his thigh; weak, rapid radial pulses.",
+      "arms": "Right wrist is swollen and tender with mild angulation (closed fracture from bracing his fall when the cutting edge slipped); weak, rapid radial pulses.",
       "legs": "Right tibia/fibula visibly crushed and swollen with steady bleeding through torn coveralls; absent distal pedal pulse. Patient winces: \"God, it's throbbing!\""
     },
     "questions": {
@@ -636,6 +669,18 @@ window.SCENARIOS = [
       "medType": "",
       "glucoseIndicated": false,
       "response": "No patient medications indicated; manage crush hemorrhage, shock, and rapid transport."
+    },
+    "hiddenHtt": {
+      "zone": "arms",
+      "title": "Closed right wrist fracture (masked by leg crush)",
+      "treatActions": [
+        "kit_splint_apply",
+        "kit_tri_use",
+        "kit_cold_apply",
+        "support_limb",
+        "team_support_limb"
+      ],
+      "note": "Head-to-Toe revealed a secondary closed right wrist fracture \u2014 support/splint or apply a cold pack en route/awaiting transport."
     }
   },
   {
@@ -774,7 +819,7 @@ window.SCENARIOS = [
       "abdomen": "Soft.",
       "back": "Intact.",
       "arms": "Acid-soaked left sleeve with reddened, stinging skin on forearm.",
-      "legs": "No injuries."
+      "legs": "Acid ran down inside his left boot onto the lateral ankle, causing a red, stinging chemical burn patch missed during the initial sweep."
     },
     "questions": {
       "orientation": "Patient: \"I'm Kyle, I'm in the battery bay\u2014my eye is on fire!\"",
@@ -788,6 +833,16 @@ window.SCENARIOS = [
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications; continuous copious water irrigation (15\u201320 min) is the priority."
+    },
+    "hiddenHtt": {
+      "zone": "legs",
+      "title": "Hidden acid runoff burn inside left boot/ankle",
+      "treatActions": [
+        "flush_chemical",
+        "kit_shears_cut",
+        "kit_non_adh_use"
+      ],
+      "note": "Head-to-Toe revealed sulfuric acid had pooled inside the left boot \u2014 cut/remove the contaminated boot/sock and flush the ankle thoroughly."
     }
   },
   {

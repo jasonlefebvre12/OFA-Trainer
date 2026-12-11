@@ -66,7 +66,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
     },
     "rbsFindings": "No external bleeding or fractures. Mild saliva at the corner of the mouth.",
     "inspectZones": {
-      "head": "No scalp lacerations; dazed/post-ictal gaze.",
+      "head": "Dazed/post-ictal gaze; palpation reveals a 2 cm oozing laceration above the right temple from clipping a pallet edge during convulsions.",
       "neck": "Trachea midline; MedicAlert necklace visible.",
       "chest": "Rapid, somewhat noisy breathing post-seizure.",
       "abdomen": "Soft, non-tender.",
@@ -86,6 +86,18 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No oral medications during or immediately after a seizure."
+    },
+    "hiddenHtt": {
+      "zone": "head",
+      "title": "2 cm oozing laceration above right temple",
+      "treatActions": [
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_comp_4_use",
+        "kit_bandaid_apply",
+        "kit_roll_2_wrap"
+      ],
+      "note": "Head-to-Toe revealed a small temple laceration sustained during the seizure \u2014 clean and dress once post-ictal airway is secured."
     }
   },
   {
@@ -157,7 +169,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "chest": "Clear, equal chest rise.",
       "abdomen": "Soft, non-tender.",
       "back": "Unremarkable.",
-      "arms": "Left arm drifts down immediately when raised; right grip strong.",
+      "arms": "Left arm drifts down immediately when raised; right grip strong. A MedicAlert bracelet on the left wrist reads: 'Atrial Fibrillation \u2014 On Blood Thinners (Warfarin)' (critical for hospital stroke team).",
       "legs": "Left leg feels heavy and weak."
     },
     "questions": {
@@ -172,6 +184,17 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "Do NOT give ASA or oral medications to a suspected stroke patient."
+    },
+    "hiddenHtt": {
+      "zone": "arms",
+      "title": "MedicAlert bracelet: On Blood Thinners (Warfarin)",
+      "treatActions": [
+        "check_medicalert",
+        "acr_fast",
+        "call_stars",
+        "handover_ems"
+      ],
+      "note": "Head-to-Toe on the arms revealed a MedicAlert bracelet for blood thinners (Warfarin) \u2014 verify MedicAlert/FAST and relay immediately to STARS/EMS."
     }
   },
   {
@@ -395,7 +418,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
     },
     "rbsFindings": "No external bleeding or fractures. Violent shivering, stiff clumsy hands, wet pants/boots.",
     "inspectZones": {
-      "head": "Pale cheeks with white waxy frostnip on nose tip; sluggish speech.",
+      "head": "Pale cheeks with white, waxy frostnip on the tip of the nose and outer earlobes; sluggish speech.",
       "neck": "Cold; carotid pulse slow and regular.",
       "chest": "Slow, deep respirations.",
       "abdomen": "Cold to touch.",
@@ -415,6 +438,17 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No oral fluids or meds while semi-conscious/slurring."
+    },
+    "hiddenHtt": {
+      "zone": "head",
+      "title": "White waxy frostnip on nose tip & earlobes",
+      "treatActions": [
+        "kit_wool_cover",
+        "kit_emerg_blanket_cover",
+        "kit_gauze_4_use",
+        "kit_non_adh_use"
+      ],
+      "note": "Head-to-Toe revealed frostnip on the nose and ears \u2014 shelter from wind and warm gently/passively (never rub frostbitten tissue)."
     }
   },
   {
@@ -481,7 +515,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
     },
     "rbsFindings": "No external bleeding. Midline cervical tenderness and mild nausea.",
     "inspectZones": {
-      "head": "Small bump on occiput; hard hat cracked.",
+      "head": "Small bump on occiput; hard hat cracked. Closer inspection reveals clear, straw-colored fluid (suspected CSF) trickling from the right ear canal with faint bruising behind the ear.",
       "neck": "Midline tenderness at C4\u2013C5; maintain strict C-spine.",
       "chest": "Clear, equal rise.",
       "abdomen": "Soft, mildly nauseous.",
@@ -501,6 +535,17 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications."
+    },
+    "hiddenHtt": {
+      "zone": "head",
+      "title": "Clear fluid (suspected CSF) from right ear \u2014 basal skull fracture sign",
+      "treatActions": [
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_non_adh_use",
+        "call_stars"
+      ],
+      "note": "Head-to-Toe revealed clear fluid (suspected CSF) draining from the right ear \u2014 place loose sterile gauze over the ear to catch drainage (NEVER plug/pack the ear) and notify EMS/STARS."
     }
   },
   {
@@ -574,7 +619,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "head": "Pale, anxious, dusky lips.",
       "neck": "Trachea midline; no JVD yet.",
       "chest": "Right ribs 4\u20137 unstable with paradoxical movement (flail segment) and bony crepitus.",
-      "abdomen": "Soft, non-tender.",
+      "abdomen": "Right upper quadrant shows faint bruising and localized tenderness/guarding on palpation \u2014 suspected underlying liver contusion from the crane block swing.",
       "back": "Unremarkable.",
       "arms": "Rapid, weak radial pulses.",
       "legs": "Unremarkable."
@@ -591,6 +636,17 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No medications; prioritize high-flow O2, gentle flail stabilization, and RTC."
+    },
+    "hiddenHtt": {
+      "zone": "abdomen",
+      "title": "Right upper quadrant tenderness/guarding (suspected liver injury)",
+      "treatActions": [
+        "acr_dirt",
+        "kit_wool_cover",
+        "kit_emerg_blanket_cover",
+        "call_stars"
+      ],
+      "note": "Head-to-Toe revealed RUQ abdominal guarding/tenderness \u2014 perform a focused DIRT abdominal check, treat aggressively for internal shock, and alert STARS/EMS."
     }
   },
   {

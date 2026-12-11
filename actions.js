@@ -572,6 +572,9 @@
       case "head_to_toe":
         checkSecondaryOrder(sc);
         f.headToToeDone = true;
+        if (sc.hiddenHtt && !(sc.hiddenHtt.zone === "back" && state.position === "supine")) {
+          f.hiddenHttFound = true;
+        }
         addMessage("Observation",
           "Head-to-Toe Secondary Survey:\n" +
           "• Head: " + sc.inspectZones.head + "\n" +
@@ -596,6 +599,9 @@
         } else if ((zone === "chest" || zone === "abdomen" || zone === "head") && state.position === "prone") {
           addMessage("Observation", "Anterior " + zone + " is not accessible while patient is prone.", "observation");
         } else {
+          if (sc.hiddenHtt && sc.hiddenHtt.zone === zone) {
+            f.hiddenHttFound = true;
+          }
           addMessage("Observation", "Inspect " + zone + ": " + sc.inspectZones[zone], "observation");
         }
         break;
@@ -907,6 +913,10 @@
         break;
     }
 
+    if (sc.hiddenHtt && Array.isArray(sc.hiddenHtt.treatActions) && sc.hiddenHtt.treatActions.includes(cmd.id)) {
+      if (f.hiddenHttFound) f.hiddenHttTreated = true;
+    }
+
     advanceTurnEvents(cmd.id);
     updateGameHeader();
     renderHints();
@@ -1180,6 +1190,10 @@
             sc.locType === "conscious" ? "patient" : "observation");
         }
         break;
+    }
+
+    if (sc.hiddenHtt && Array.isArray(sc.hiddenHtt.treatActions) && sc.hiddenHtt.treatActions.includes(act.id)) {
+      if (f.hiddenHttFound) f.hiddenHttTreated = true;
     }
 
     advanceTurnEvents(act.id);

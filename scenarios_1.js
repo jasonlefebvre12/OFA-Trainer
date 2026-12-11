@@ -56,7 +56,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
     },
     "rbsFindings": "No external bleeding or deformity. Deeply unresponsive; weak shallow breathing.",
     "inspectZones": {
-      "head": "Cyanotic around mouth; harness clear of neck.",
+      "head": "Cyanotic around mouth; harness clear of neck. Palpation of the back of the scalp reveals a 3 cm oozing occipital laceration from hitting the chute ladder.",
       "neck": "Trachea midline, carotid pulse fast and weak.",
       "chest": "Very shallow rise at 8/min; requires assisted ventilations.",
       "abdomen": "Soft.",
@@ -76,6 +76,19 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "Unresponsive; no oral medications."
+    },
+    "hiddenHtt": {
+      "zone": "head",
+      "title": "3 cm oozing occipital scalp laceration",
+      "treatActions": [
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_comp_4_use",
+        "kit_comp_6_use",
+        "kit_roll_2_wrap",
+        "kit_roll_3_wrap"
+      ],
+      "note": "Head-to-Toe revealed a 3 cm oozing scalp laceration on the occiput \u2014 dress and bandage it cleanly once airway/breathing are managed."
     }
   },
   {
@@ -151,6 +164,18 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "Unresponsive; no oral medications."
+    },
+    "hiddenHtt": {
+      "zone": "arms",
+      "title": "Deformed left wrist fracture",
+      "treatActions": [
+        "kit_splint_apply",
+        "kit_tri_use",
+        "support_limb",
+        "team_support_limb",
+        "check_pulse_distal"
+      ],
+      "note": "Head-to-Toe revealed a deformed left wrist \u2014 check distal pulse and support/immobilize during packaging or transport."
     }
   },
   {
@@ -211,7 +236,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "chest": "Rapid breathing, clear.",
       "abdomen": "Soft, mildly nauseous.",
       "back": "No bruising or tenderness.",
-      "arms": "No trauma; rapid weak radial pulses.",
+      "arms": "Left forearm has a swollen, tender abrasion from scraping the steel beam during the initial slip; rapid weak radial pulses.",
       "legs": "Both thighs bruised along harness strap lines; legs feel heavy and numb."
     },
     "questions": {
@@ -226,6 +251,18 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No patient medications; loosen leg straps, manage shock/O2, and transport for medical evaluation."
+    },
+    "hiddenHtt": {
+      "zone": "arms",
+      "title": "Swollen, abraded left forearm",
+      "treatActions": [
+        "kit_cold_apply",
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_non_adh_use",
+        "kit_splint_apply"
+      ],
+      "note": "Head-to-Toe revealed a swollen, abraded left forearm \u2014 dress/clean or apply a cold pack while managing suspension shock."
     }
   },
   {
@@ -444,7 +481,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "chest": "Audible wheezing, rapid shallow respirations.",
       "abdomen": "Patient reports mild cramping.",
       "back": "Hives across upper back.",
-      "arms": "Medical alert bracelet on left wrist; radial pulse rapid and weak.",
+      "arms": "Medical alert bracelet on left wrist ('Severe Allergy \u2014 Bee/Wasp Stings') and a second red, swollen wasp sting on the left forearm; radial pulse rapid and weak.",
       "legs": "Unremarkable."
     },
     "questions": {
@@ -461,6 +498,16 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "epipenIndicated": true,
       "epipenResponse": "Epinephrine auto-injector pressed firmly into the mid-outer thigh and held until activated. Within 2 minutes, wheezing softens and breathing eases.",
       "response": "Administer Epinephrine Auto-Injector from the First Aid Kit."
+    },
+    "hiddenHtt": {
+      "zone": "arms",
+      "title": "MedicAlert bracelet & second wasp sting on left forearm",
+      "treatActions": [
+        "kit_cold_apply",
+        "check_medicalert",
+        "kit_epipen_give"
+      ],
+      "note": "Head-to-Toe on the arms revealed the MedicAlert bracelet and a second swollen sting site \u2014 note for handover and apply a cold pack if stable."
     }
   },
   {
@@ -591,7 +638,7 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "abdomen": "12mm rebar protruding 15 cm from RLQ; abdomen guarding and tender.",
       "back": "No exit wound.",
       "arms": "Radial pulse rapid and weak.",
-      "legs": "Unremarkable."
+      "legs": "Hidden 4 cm dark-oozing laceration on the back of the right calf from another rebar end (masked by the abdominal impalement during RBS); pedal pulses intact."
     },
     "questions": {
       "orientation": "Patient: \"I'm Tyler... mill pad... don't touch it, it hurts!\"",
@@ -605,6 +652,19 @@ window.SCENARIOS = (window.SCENARIOS || []).concat([
       "medType": "",
       "glucoseIndicated": false,
       "response": "No patient medications."
+    },
+    "hiddenHtt": {
+      "zone": "legs",
+      "title": "Hidden 4 cm oozing laceration on right calf",
+      "treatActions": [
+        "kit_comp_4_use",
+        "kit_comp_6_use",
+        "kit_gauze_3_use",
+        "kit_gauze_4_use",
+        "kit_roll_2_wrap",
+        "kit_roll_3_wrap"
+      ],
+      "note": "Head-to-Toe revealed a hidden 4 cm oozing laceration on the right calf \u2014 dress and bandage it while keeping the impaled rebar stabilized."
     }
   },
   {
