@@ -4,7 +4,28 @@
 
   const $ = (id) => document.getElementById(id);
 
-  function executeCommand(cmd) {
+  function stripSpeechSpoiler(str) {
+    return String(str || "")
+      .replace(/^Patient\s*\([^)]*\):\s*/i, "")
+      .replace(/^Patient:\s*/i, "")
+      .replace(/\(slurred\)/gi, "")
+      .replace(/\(2-word bursts\)/gi, "")
+      .trim();
+  }
+
+  function slurText(str) {
+    const clean = stripSpeechSpoiler(str).replace(/^"+|"+$/g, "");
+    if (!clean) return "\"Uhh... dunno... wha' happened...?\"";
+    const words = clean.split(/\s+/).slice(0, 14);
+    const slurred = words.map((w, i) => {
+      let out = w.replace(/ing\b/gi, "in'").replace(/the\b/gi, "th'");
+      if (i % 4 === 2) out += "...";
+      return out;
+    }).join(" ");
+    return "\"" + slurred + "...\"";
+  }
+
+  function executeCommand(cmd, target) {
     const state = OFA.state;
     const { getCommandLabel, getActiveScenario, addMessage, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
     if (!state || !cmd) return;
@@ -15,8 +36,10 @@
 
     const sc = getActiveScenario();
     const f = state.flags;
+    const talkTarget = target || "";
+    const targetPrefix = talkTarget === "lpo" ? "[To LPO] " : (talkTarget === "patient" ? "[To Patient] " : "");
 
-    addMessage("You", getCommandLabel(cmd), "user");
+    if (cmd.id !== "set_o2_flow") addMessage("You", targetPrefix + getCommandLabel(cmd), "user");
 
     switch (cmd.id) {
       // 1. PPE
@@ -38,36 +61,75 @@
         addMessage("Observation", "SCBA donned and air supply verified. You are protected for IDLH/toxic gas hot zones.", "observation");
         break;
 
-      // 2. Scene Safety & Survey
+      // 2. Scene Safety & Survey (with LPO vs Patient routing)
       case "scene_safety":
-        f.sceneSafety = true;
-        addMessage("Observation", "Scene survey complete: " + sc.gases.summary, "observation");
+        if (talkTarget === "patient") {
+          if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+            addMessage("Observation", "No response from the patient — ask the LPO or check the scene yourself.", "observation");
+          } else if (sc.locType === "semi") {
+            addMessage("Patient", "\"Uhh... dunno... room's spinnin'...\"", "patient");
+          } else {
+            addMessage("Patient", "\"I'm kind of busy being hurt here — maybe ask the LPO if the scene is safe!\"", "patient");
+          }
+        } else {
+          f.sceneSafety = true;
+          addMessage("LPO", sc.gases.summary, "bystander");
+        }
         break;
       case "assess_moi":
         f.moiAssessed = true;
-        addMessage("Observation", "Mechanism of Injury (MOI): " + sc.moiClue, "observation");
+        addMessage("LPO", "Mechanism of Injury (MOI): " + sc.moiClue, "bystander");
         break;
       case "check_patients":
-        f.patientsChecked = true;
-        addMessage("Observation", sc.patientCount, "observation");
+        if (talkTarget === "patient") {
+          if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+            addMessage("Observation", "No response from the patient — ask the LPO for a headcount.", "observation");
+          } else if (sc.locType === "semi") {
+            addMessage("Patient", "\"Jus'... me... I think...\"", "patient");
+          } else {
+            addMessage("Patient", "\"Pretty sure it's just me, unless someone else went down while I wasn't looking!\"", "patient");
+          }
+        } else {
+          f.patientsChecked = true;
+          addMessage("LPO", sc.patientCount, "bystander");
+        }
         break;
       case "check_gases":
-        f.gasesChecked = true;
-        addMessage("Gas Monitor",
-          "Suspected / Known Mine Gases: " + sc.gases.suspected.join(", ") +
-          "\nReadings — O2: " + sc.gases.readings.O2 + " | CO: " + sc.gases.readings.CO + " | H2S: " + sc.gases.readings.H2S + " | LEL: " + sc.gases.readings.LEL +
-          "\n" + sc.gases.summary +
-          "",
-          "gas");
+        if (talkTarget === "patient") {
+          if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+            addMessage("Observation", "No response from the patient — check with the LPO or your 5-gas monitor.", "observation");
+          } else if (sc.locType === "semi") {
+            addMessage("Patient", "\"Smells... kinda weird... dunno...\"", "patient");
+          } else {
+            addMessage("Patient", "\"I'm not wearing the area monitor — ask the LPO what's in the air here!\"", "patient");
+          }
+        } else {
+          f.gasesChecked = true;
+          addMessage("LPO / Gas Monitor",
+            "Common / Suspected Gases: " + sc.gases.suspected.join(", ") +
+            "\nReadings — O2: " + sc.gases.readings.O2 + " | CO: " + sc.gases.readings.CO + " | H2S: " + sc.gases.readings.H2S + " | LEL: " + sc.gases.readings.LEL +
+            "\n" + sc.gases.summary,
+            "gas");
+        }
         break;
       case "lookup_sds":
-        f.sdsChecked = true;
-        addMessage("SDS",
-          "Product: " + sc.sds.productName + " (" + sc.sds.unNumber + ")" +
-          "\nHazards: " + sc.sds.hazards +
-          "\nPPE: " + sc.sds.ppeRequired +
-          "\nFirst Aid: " + sc.sds.firstAid,
-          "sds");
+        if (talkTarget === "patient") {
+          if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+            addMessage("Observation", "No response from the patient — ask the LPO to pull the SDS sheet.", "observation");
+          } else if (sc.locType === "semi") {
+            addMessage("Patient", "\"S-D... wha'...? Can't... read nuthin'...\"", "patient");
+          } else {
+            addMessage("Patient", "\"Sure, let me just pull out my laptop while I'm sitting here hurt — ask the LPO!\"", "patient");
+          }
+        } else {
+          f.sdsChecked = true;
+          addMessage("LPO / SDS",
+            "Product: " + sc.sds.productName + " (" + sc.sds.unNumber + ")" +
+            "\nHazards: " + sc.sds.hazards +
+            "\nPPE: " + sc.sds.ppeRequired +
+            "\nFirst Aid: " + sc.sds.firstAid,
+            "sds");
+        }
         break;
       case "call_merp":
         f.merpCalled = true;
@@ -98,13 +160,17 @@
 
       // 3. Initial Contact & LOC
       case "dont_move_intro":
-        f.introConsent = true;
-        if (sc.locType === "conscious") {
-          addMessage("Patient", "\"Okay, I'm staying still—yeah, please help me!\"", "patient");
-        } else if (sc.locType === "semi") {
-          addMessage("Patient", "Patient blinks sluggishly, groans softly, and stays still.", "patient");
+        if (talkTarget === "lpo") {
+          addMessage("LPO", "\"Relax, I'm not the one hurt — I'm the one who called you! Go talk to the patient.\"", "bystander");
         } else {
-          addMessage("Observation", "No verbal response — patient does not move. Implied consent applies.", "observation");
+          f.introConsent = true;
+          if (sc.locType === "conscious") {
+            addMessage("Patient", "\"Okay, I'm staying still — yeah, please help me!\"", "patient");
+          } else if (sc.locType === "semi") {
+            addMessage("Patient", "\"Uhhh... okay... yeah... help...\"", "patient");
+          } else {
+            addMessage("Observation", "No verbal response — patient does not move. Implied consent applies.", "observation");
+          }
         }
         break;
       case "check_loc":
@@ -537,33 +603,19 @@
 
       // 7. Oxygen (Flow rates & explanation)
       case "ask_explain_o2":
-        f.o2Explained = true;
-        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.o2Explain, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
-        break;
-      case "admin_o2_0":
-        state.o2Flow = "Off";
-        addMessage("Observation", "Oxygen regulator flow set to Off (0 LPM).", "observation");
-        break;
-      case "admin_o2_3":
-      case "admin_o2_5":
-      case "admin_o2_6":
-      case "admin_o2_10":
-      case "admin_o2_15": {
-        const flowMap = { admin_o2_3: "3 LPM", admin_o2_5: "5 LPM", admin_o2_6: "6 LPM", admin_o2_10: "10 LPM", admin_o2_15: "15 LPM" };
-        state.o2Flow = flowMap[cmd.id];
-        state.o2TankOpen = true;
-        if (state.o2Device === "none") {
-          addMessage("Observation", "Oxygen flow set to " + state.o2Flow + " (no delivery device attached).", "observation");
-        } else if (state.o2Device === "nc" && (cmd.id === "admin_o2_6" || cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
-          addMessage("Observation", "Oxygen set to " + state.o2Flow + " — note: Nasal Cannula maximum recommended flow is 5 LPM (higher flows cause drying/nosebleeds; switch to a mask).", "observation");
-        } else if (sc.isCopd && (cmd.id === "admin_o2_10" || cmd.id === "admin_o2_15")) {
-          state.liveVitals.rr = Math.max(8, state.liveVitals.rr - 4);
-          addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " — CAUTION: Patient has severe COPD and their breathing rate slows noticeably to " + state.liveVitals.rr + "/min. Monitor closely and reduce flow rate (do NOT shut O2 off).", "emergency", true);
+        if (talkTarget === "lpo") {
+          addMessage("LPO", "\"Appreciate the offer, but my lungs are fine. Explain it to the patient!\"", "bystander");
         } else {
-          addMessage("Observation", "Oxygen flowing at " + state.o2Flow + " through " + state.o2Device.toUpperCase() + ".", "observation");
+          f.o2Explained = true;
+          const isTalking = sc.locType === "conscious" || sc.locType === "semi";
+          addMessage(isTalking ? "Patient" : "Observation", isTalking ? stripSpeechSpoiler(sc.questions.o2Explain) : sc.questions.o2Explain, isTalking ? "patient" : "observation");
         }
         break;
-      }
+      case "set_o2_flow":
+        if (typeof OFA.openO2Dial === "function") {
+          OFA.openO2Dial();
+        }
+        return;
       case "provide_rescue_breaths":
         if (state.position === "prone") {
           addMessage("Observation", "Cannot deliver effective rescue breaths while patient is prone. Roll patient supine first.", "observation");
@@ -653,11 +705,38 @@
       // 9. Patient Questions
       case "ask_what_happened":
         f.askedWhatHappened = true;
-        addMessage(sc.whatHappened.startsWith("Patient:") ? "Patient" : "Bystander", sc.whatHappened.replace(/^(Patient|Coworker|Operator|Senior Electrician|Supervisor|Mechanic|Safety Watch|Journeyman|Attendant|Haul Truck Driver|Teammate):\s*/i, ""), sc.whatHappened.startsWith("Patient:") ? "patient" : "bystander");
+        if (talkTarget === "lpo") {
+          f.moiAssessed = true;
+          const witnessText = sc.whatHappened.startsWith("Patient:")
+            ? sc.moiClue
+            : sc.moiClue + " " + sc.whatHappened.replace(/^(Coworker|Operator|Senior Electrician|Supervisor|Mechanic|Safety Watch|Journeyman|Attendant|Haul Truck Driver|Teammate|Security Officer|Plant Operator|Apprentice):\s*/i, "");
+          addMessage("LPO", witnessText, "bystander");
+        } else if (talkTarget === "patient") {
+          if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
+            addMessage("Observation", "No verbal response from the patient.", "observation");
+          } else if (sc.locType === "semi") {
+            const rawPt = sc.whatHappened.startsWith("Patient:") ? sc.whatHappened : sc.questions.orientation;
+            addMessage("Patient", slurText(rawPt), "patient");
+          } else {
+            const ptReply = sc.whatHappened.startsWith("Patient:")
+              ? stripSpeechSpoiler(sc.whatHappened)
+              : stripSpeechSpoiler(sc.questions.pain || sc.questions.orientation);
+            addMessage("Patient", ptReply, "patient");
+          }
+        } else {
+          // Default (if typed via search bar without LPO/Patient button)
+          addMessage(sc.whatHappened.startsWith("Patient:") ? "Patient" : "LPO", sc.whatHappened.replace(/^(Patient|Coworker|Operator|Senior Electrician|Supervisor|Mechanic|Safety Watch|Journeyman|Attendant|Haul Truck Driver|Teammate|Security Officer|Plant Operator|Apprentice):\s*/i, ""), sc.whatHappened.startsWith("Patient:") ? "patient" : "bystander");
+        }
         break;
       case "ask_orientation":
-        f.askedOrientation = true;
-        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.orientation, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        if (talkTarget === "lpo") {
+          addMessage("LPO", "\"I'm the LPO, it's shift time, and we're at the mine. I'm fine — check the patient's orientation!\"", "bystander");
+        } else {
+          f.askedOrientation = true;
+          const isTalking = sc.locType === "conscious" || sc.locType === "semi";
+          const txtOut = isTalking ? stripSpeechSpoiler(sc.questions.orientation) : sc.questions.orientation;
+          addMessage(isTalking ? "Patient" : "Observation", txtOut, isTalking ? "patient" : "observation");
+        }
         break;
       case "acr_ppqrrst":
         f.askedPain = true;
@@ -745,8 +824,14 @@
         }
         break;
       case "ask_neuro":
-        f.askedNeuro = true;
-        addMessage(sc.locType === "conscious" || sc.locType === "semi" ? "Patient" : "Observation", sc.questions.neuro, sc.locType === "conscious" || sc.locType === "semi" ? "patient" : "observation");
+        if (talkTarget === "lpo") {
+          addMessage("LPO", "\"Only when you ask me that — you're a real pain in my neck! Might want to ask the patient.\"", "bystander");
+        } else {
+          f.askedNeuro = true;
+          const isTalking = sc.locType === "conscious" || sc.locType === "semi";
+          const txtOut = isTalking ? stripSpeechSpoiler(sc.questions.neuro) : sc.questions.neuro;
+          addMessage(isTalking ? "Patient" : "Observation", txtOut, isTalking ? "patient" : "observation");
+        }
         break;
 
       // 10. Transport & Packaging
@@ -1105,6 +1190,46 @@
 
   // ==================== ACTIONS DRAWER ====================
 
+  function applyO2Flow(lpmVal) {
+    const state = OFA.state;
+    const { getActiveScenario, addMessage, advanceTurnEvents, updateGameHeader, renderHints, saveSession } = OFA;
+    if (!state) return;
+    const sc = getActiveScenario();
+    const val = Number(lpmVal) || 0;
+    const wasOn = state.o2Flow && state.o2Flow !== "Off";
+
+    if (val <= 0) {
+      addMessage("You", "Set oxygen flow: Off (0 LPM)", "user");
+      state.o2Flow = "Off";
+      if (sc.isCopd && wasOn) {
+        addMessage("Observation", "Oxygen regulator set to Off (0 LPM) — CAUTION: Never stop oxygen therapy abruptly on a COPD patient once started; reduce/taper the flow rate instead.", "emergency", true);
+      } else {
+        addMessage("Observation", "Oxygen regulator flow set to Off (0 LPM).", "observation");
+      }
+    } else {
+      const label = (val === 0.5 || val === 1.5 ? val.toFixed(1) : String(val)) + " LPM";
+      addMessage("You", "Set oxygen flow: " + label, "user");
+      state.o2Flow = label;
+      state.o2TankOpen = true;
+      if (state.o2Device === "none") {
+        addMessage("Observation", "Oxygen flow set to " + label + " (no delivery device attached).", "observation");
+      } else if (state.o2Device === "nc" && val > 5) {
+        addMessage("Observation", "Oxygen set to " + label + " — note: Nasal Cannula maximum recommended flow is 5 LPM (higher flows cause drying/nosebleeds; switch to a mask).", "observation");
+      } else if (sc.isCopd && val >= 10) {
+        state.liveVitals.rr = Math.max(8, state.liveVitals.rr - 4);
+        addMessage("Observation", "Oxygen flowing at " + label + " — CAUTION: Patient has severe COPD and their breathing rate slows noticeably to " + state.liveVitals.rr + "/min. Monitor closely and reduce flow rate (do NOT shut O2 off).", "emergency", true);
+      } else {
+        addMessage("Observation", "Oxygen flowing at " + label + " through " + state.o2Device.toUpperCase() + ".", "observation");
+      }
+    }
+
+    advanceTurnEvents("set_o2_flow");
+    updateGameHeader();
+    renderHints();
+    saveSession();
+  }
+
   OFA.executeCommand = executeCommand;
   OFA.executeKitAction = executeKitAction;
+  OFA.applyO2Flow = applyO2Flow;
 })(window.OFA = window.OFA || {});

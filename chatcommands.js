@@ -369,32 +369,124 @@
     const tokens = q ? q.split(" ").filter(Boolean) : [];
     const cats = window.COMMAND_CATEGORIES || [];
     const catalog = window.COMMAND_CATALOG || [];
+    const byId = {};
+    catalog.forEach((c) => { byId[c.id] = c; });
+
+    function matchesFilter(c) {
+      if (!tokens.length) return true;
+      const hay = normalize(c.label + " " + (c.aliases || []).join(" "));
+      return tokens.every((t) => hay.includes(t));
+    }
+
+    function buildCommandEl(cmd) {
+      // 2-button LPO / Patient row under Talk & Radio
+      if (cmd.talkPair) {
+        const row = document.createElement("div");
+        row.className = "kit-row";
+        const nameEl = document.createElement("span");
+        nameEl.className = "kit-name";
+        nameEl.textContent = getCommandLabel(cmd);
+        row.appendChild(nameEl);
+
+        const actWrap = document.createElement("div");
+        actWrap.className = "kit-actions";
+
+        const btnLpo = document.createElement("button");
+        btnLpo.type = "button";
+        btnLpo.className = "kit-act-btn";
+        btnLpo.textContent = "LPO";
+        btnLpo.addEventListener("click", () => executeCommand(cmd, "lpo"));
+        actWrap.appendChild(btnLpo);
+
+        const btnPt = document.createElement("button");
+        btnPt.type = "button";
+        btnPt.className = "kit-act-btn secondary";
+        btnPt.textContent = "Patient";
+        btnPt.addEventListener("click", () => executeCommand(cmd, "patient"));
+        actWrap.appendChild(btnPt);
+
+        row.appendChild(actWrap);
+        return row;
+      }
+
+      // 2-button You / Team row for hands-on skills
+      if (cmd.teamId && byId[cmd.teamId]) {
+        const teamCmd = byId[cmd.teamId];
+        const row = document.createElement("div");
+        row.className = "kit-row";
+        const nameEl = document.createElement("span");
+        nameEl.className = "kit-name";
+        nameEl.textContent = getCommandLabel(cmd);
+        row.appendChild(nameEl);
+
+        const actWrap = document.createElement("div");
+        actWrap.className = "kit-actions";
+
+        const btnSelf = document.createElement("button");
+        btnSelf.type = "button";
+        btnSelf.className = "kit-act-btn";
+        btnSelf.textContent = "You";
+        btnSelf.addEventListener("click", () => executeCommand(cmd));
+        actWrap.appendChild(btnSelf);
+
+        const btnTeam = document.createElement("button");
+        btnTeam.type = "button";
+        btnTeam.className = "kit-act-btn secondary";
+        btnTeam.textContent = "Team";
+        btnTeam.addEventListener("click", () => executeCommand(teamCmd));
+        actWrap.appendChild(btnTeam);
+
+        row.appendChild(actWrap);
+        return row;
+      }
+
+      // Standard single button
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "drawer-cmd-btn";
+      b.textContent = getCommandLabel(cmd);
+      b.addEventListener("click", () => executeCommand(cmd));
+      return b;
+    }
 
     container.innerHTML = "";
     cats.forEach((catName) => {
-      const cmds = catalog.filter((c) => {
-        if (c.cat !== catName) return false;
-        if (!tokens.length) return true;
-        const hay = normalize(c.label + " " + (c.aliases || []).join(" "));
-        return tokens.every((t) => hay.includes(t));
-      });
-      if (!cmds.length) return;
+      const cmds = catalog.filter((c) => c.cat === catName && !c.hiddenInDrawer && matchesFilter(c));
+      const acrCmds = catName === "Check & Assess"
+        ? catalog.filter((c) => c.cat === "Acronyms & Assessments" && matchesFilter(c))
+        : [];
+
+      if (!cmds.length && !acrCmds.length) return;
 
       const sec = document.createElement("div");
       sec.className = "drawer-cat";
 
-      if (catName === "Acronyms & Assessments") {
+      const h = document.createElement("h4");
+      h.className = "drawer-cat-title";
+      h.textContent = catName;
+      sec.appendChild(h);
+
+      if (cmds.length) {
+        const grid = document.createElement("div");
+        grid.className = "drawer-cmd-grid";
+        cmds.forEach((cmd) => grid.appendChild(buildCommandEl(cmd)));
+        sec.appendChild(grid);
+      }
+
+      // Tuck Acronyms & Assessments accordion inside Check & Assess
+      if (acrCmds.length) {
         const expanded = tokens.length > 0;
         const accBtn = document.createElement("button");
         accBtn.type = "button";
         accBtn.className = "drawer-accordion-btn";
+        accBtn.style.marginTop = "8px";
         accBtn.setAttribute("aria-expanded", String(expanded));
         accBtn.innerHTML = '<span>Acronyms &amp; Assessments</span><span class="drawer-accordion-chevron">&#x25BE;</span>';
 
         const body = document.createElement("div");
         body.className = "drawer-accordion-body" + (expanded ? "" : " collapsed");
 
-        cmds.forEach((cmd) => {
+        acrCmds.forEach((cmd) => {
           const b = document.createElement("button");
           b.type = "button";
           b.className = "drawer-cmd-btn";
@@ -411,26 +503,8 @@
 
         sec.appendChild(accBtn);
         sec.appendChild(body);
-        container.appendChild(sec);
-        return;
       }
 
-      const h = document.createElement("h4");
-      h.className = "drawer-cat-title";
-      h.textContent = catName;
-      sec.appendChild(h);
-
-      const grid = document.createElement("div");
-      grid.className = "drawer-cmd-grid";
-      cmds.forEach((cmd) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "drawer-cmd-btn";
-        b.textContent = getCommandLabel(cmd);
-        b.addEventListener("click", () => executeCommand(cmd));
-        grid.appendChild(b);
-      });
-      sec.appendChild(grid);
       container.appendChild(sec);
     });
 
