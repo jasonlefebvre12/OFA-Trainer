@@ -40,7 +40,7 @@
     const talkTarget = target || "";
     const targetPrefix = talkTarget === "lpo" ? "[To LPO] " : (talkTarget === "patient" ? "[To Patient] " : "");
 
-    if (cmd.id !== "set_o2_flow") addMessage("You", targetPrefix + getCommandLabel(cmd), "user");
+    if (cmd.id !== "set_o2_flow" && cmd.id !== "open_aed_console") addMessage("You", targetPrefix + getCommandLabel(cmd), "user");
 
     switch (cmd.id) {
       // 1. PPE
@@ -696,6 +696,41 @@
           addMessage(isTalking ? "Patient" : "Observation", isTalking ? stripSpeechSpoiler(sc.questions.o2Explain) : sc.questions.o2Explain, isTalking ? "patient" : "observation");
         }
         break;
+      case "open_aed_console":
+        if (typeof OFA.openAedConsole === "function") {
+          OFA.openAedConsole();
+        }
+        return;
+      case "adjust_pulse_ox":
+        if (!state.pulseOxAttached) {
+          addMessage("Observation", "Pulse oximeter is not attached yet — apply it from the First Aid Kit first.", "observation");
+        } else if (sc.isCardiacArrest || state.dynamicArrest) {
+          addMessage("Observation", "You reposition the pulse oximeter, but there is no perfusing waveform (patient is in cardiac arrest).", "observation");
+        } else {
+          const coWarn = isCoOrSmokeScenario(sc)
+            ? " Reminder: in CO or smoke exposure, SpO2 can still read falsely high despite tissue hypoxia."
+            : "";
+          const coldWarn = (sc.id === "s25_hypothermia" || state.liveVitals.skin.toLowerCase().includes("cool"))
+            ? " Moved to a warmer finger / opposite hand for a cleaner pleth waveform."
+            : " Repositioned cleanly with a strong, steady waveform.";
+          addMessage("Observation", "Pulse oximeter adjusted." + coldWarn + " Current reading — SpO2: " + state.liveVitals.spo2 + "% | HR: " + state.liveVitals.hr + " bpm." + coWarn, "observation");
+        }
+        break;
+      case "check_gas_monitor":
+        if (!f.ppeGasMonitor) {
+          addMessage("Observation", "Your personal 5-gas monitor isn't turned on yet — turn it on under PPE & Decisions first.", "observation");
+        } else {
+          f.gasesChecked = true;
+          addMessage("Gas Monitor",
+            "Live 5-Gas Monitor Readout — O2: " + sc.gases.readings.O2 +
+            " | CO: " + sc.gases.readings.CO +
+            " | H2S: " + sc.gases.readings.H2S +
+            " | LEL: " + sc.gases.readings.LEL +
+            "
+" + sc.gases.summary,
+            "gas");
+        }
+        break;
       case "set_o2_flow":
         if (typeof OFA.openO2Dial === "function") {
           OFA.openO2Dial();
@@ -1092,12 +1127,17 @@
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
         } else {
           f.aedApplied = true;
+          state.aedPoweredOn = true;
+          if (!state.aedStartTime) state.aedStartTime = Date.now();
           state.standClearAdvised = false;
           if (sc.isCardiacArrest || state.dynamicArrest) {
             state.aedPhase = "awaiting_clear_analyze";
-            addMessage("Team", "AED powered on and pads applied to bare, dry chest. AED: 'Don't touch patient. Analyzing.'", "team");
+            addMessage("Team", "ZOLL AED 3 powered on ('UNIT OK') and pads applied to bare, dry chest. Prompt: 'DON'T TOUCH PATIENT. ANALYZING.'", "team");
           } else {
-            addMessage("Team", "AED powered on and pads applied to bare chest. AED: 'No shock advised.'", "team");
+            addMessage("Team", "ZOLL AED 3 powered on ('UNIT OK') and pads applied to bare chest. Prompt: 'NO SHOCK ADVISED.'", "team");
+          }
+          if (typeof OFA.openAedConsole === "function") {
+            setTimeout(() => OFA.openAedConsole(), 120);
           }
         }
         break;
@@ -1313,8 +1353,9 @@
         break;
       case "kit_aed_remove":
         f.aedApplied = false;
+        state.aedPoweredOn = false;
         state.aedPhase = "off";
-        addMessage("Observation", "AED pads removed from the patient's chest.", "observation");
+        addMessage("Observation", "AED pads removed from the patient's chest and ZOLL AED 3 powered off.", "observation");
         break;
       case "kit_tq_remove":
         addMessage("Observation", "STOP: Never loosen or remove a tourniquet in the field once applied — doing so can restart fatal hemorrhage. Leave it secured and visible for hospital staff.", "emergency", true);

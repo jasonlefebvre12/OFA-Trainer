@@ -1,12 +1,13 @@
-// WorkSafeBC OFA & Mine Rescue — 5-Bucket Functional Actions Catalog
+// WorkSafeBC OFA & Mine Rescue — 6-Bucket Functional Actions Catalog
 // Sorted alphabetically inside each bucket so the UI never gives away the clinical sequence.
-// Supports [LPO]/[Patient] pairs under Talk & Radio, [You]/[Team] pairs, and the O2 scroll-wheel dial.
+// Supports [LPO]/[Patient] pairs under Talk & Radio, [You]/[Team] pairs, Devices (ZOLL AED 3 / O2 Dial / Pulse Ox / 5-Gas).
 
 window.COMMAND_CATEGORIES = [
   "Talk & Radio",
   "Check & Assess",
   "Move & Position",
   "Treat & Intervene",
+  "Devices",
   "PPE & Decisions"
 ];
 
@@ -937,22 +938,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "shock_patient",
-    "cat": "Treat & Intervene",
-    "minLevel": 1,
-    "label": "Analyze / Shock patient",
-    "aliases": [
-      "analyze",
-      "analyse",
-      "shock",
-      "analyze shock",
-      "shock patient",
-      "deliver shock",
-      "aed shock",
-      "defibrillate"
-    ]
-  },
-  {
     "id": "direct_pressure",
     "cat": "Treat & Intervene",
     "minLevel": 1,
@@ -1132,37 +1117,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "set_o2_flow",
-    "cat": "Treat & Intervene",
-    "minLevel": 3,
-    "label": "Set oxygen flow (0\u201315 LPM dial)",
-    "aliases": [
-      "set oxygen",
-      "set flow",
-      "o2",
-      "oxygen",
-      "flow",
-      "flow rate",
-      "dial",
-      "regulator",
-      "o2 off",
-      "turn off oxygen",
-      "0 lpm",
-      "0.5 lpm",
-      "1 lpm",
-      "1.5 lpm",
-      "2 lpm",
-      "3 lpm",
-      "4 lpm",
-      "5 lpm",
-      "6 lpm",
-      "8 lpm",
-      "10 lpm",
-      "15 lpm",
-      "high flow"
-    ]
-  },
-  {
     "id": "stabilize_impaled",
     "cat": "Treat & Intervene",
     "minLevel": 1,
@@ -1219,6 +1173,95 @@ window.COMMAND_CATALOG = [
       "pass off cpr"
     ],
     "hiddenInDrawer": true
+  },
+  {
+    "id": "adjust_pulse_ox",
+    "cat": "Devices",
+    "minLevel": 2,
+    "label": "Adjust / reposition pulse oximeter",
+    "aliases": [
+      "adjust pulse ox",
+      "reposition pulse ox",
+      "pulse ox",
+      "pulse oximeter",
+      "spo2",
+      "move pulse ox",
+      "warm finger",
+      "waveform",
+      "poor signal",
+      "finger clip"
+    ]
+  },
+  {
+    "id": "check_gas_monitor",
+    "cat": "Devices",
+    "minLevel": 1,
+    "label": "Check 5-gas monitor readings",
+    "aliases": [
+      "check gas monitor",
+      "read gas monitor",
+      "5 gas",
+      "five gas",
+      "gas readings",
+      "o2 reading",
+      "co reading",
+      "h2s reading",
+      "lel reading",
+      "detector"
+    ]
+  },
+  {
+    "id": "open_aed_console",
+    "cat": "Devices",
+    "minLevel": 1,
+    "label": "Open ZOLL AED 3 Console",
+    "aliases": [
+      "aed",
+      "zoll",
+      "zoll aed",
+      "aed console",
+      "aed screen",
+      "shock",
+      "shock patient",
+      "deliver shock",
+      "analyze",
+      "analyse",
+      "analyze shock",
+      "defib",
+      "defibrillate",
+      "aed shock"
+    ]
+  },
+  {
+    "id": "set_o2_flow",
+    "cat": "Devices",
+    "minLevel": 3,
+    "label": "Set oxygen flow (0\u201315 LPM dial)",
+    "aliases": [
+      "set oxygen",
+      "set flow",
+      "o2",
+      "oxygen",
+      "flow",
+      "flow rate",
+      "dial",
+      "regulator",
+      "o2 off",
+      "turn off oxygen",
+      "0 lpm",
+      "0.5 lpm",
+      "1 lpm",
+      "1.5 lpm",
+      "2 lpm",
+      "3 lpm",
+      "4 lpm",
+      "5 lpm",
+      "6 lpm",
+      "8 lpm",
+      "10 lpm",
+      "15 lpm",
+      "high flow"
+    ]
   },
   {
     "id": "ppe_scba",
