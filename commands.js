@@ -1,6 +1,6 @@
 // WorkSafeBC OFA & Mine Rescue — 6-Bucket Functional Actions Catalog
 // Sorted alphabetically inside each bucket so the UI never gives away the clinical sequence.
-// Supports [LPO]/[Patient] pairs under Talk & Radio, [You]/[Team] pairs, Devices (AED pads / O2 Dial / Pulse Ox / 5-Gas).
+// Only 'What happened?' has [LPO]/[Patient] buttons; multi-part actions open the interactive Body Map.
 
 window.COMMAND_CATEGORIES = [
   "Talk & Radio",
@@ -31,25 +31,6 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "check_gases",
-    "cat": "Talk & Radio",
-    "minLevel": 1,
-    "label": "Any common gases in that area?",
-    "aliases": [
-      "common gases",
-      "mine gases",
-      "gas readings",
-      "co",
-      "h2s",
-      "methane",
-      "o2",
-      "atmosphere",
-      "air quality",
-      "suspected gases"
-    ],
-    "talkPair": true
-  },
-  {
     "id": "ask_explain_o2",
     "cat": "Talk & Radio",
     "minLevel": 3,
@@ -60,8 +41,7 @@ window.COMMAND_CATALOG = [
       "mask",
       "claustrophobic",
       "reassure"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "ask_neuro",
@@ -76,8 +56,7 @@ window.COMMAND_CATALOG = [
       "tingling",
       "cms",
       "neuro"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "ask_orientation",
@@ -93,8 +72,7 @@ window.COMMAND_CATALOG = [
       "location",
       "a&o",
       "alert and oriented"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "call_stars",
@@ -129,8 +107,7 @@ window.COMMAND_CATALOG = [
       "hydraulic",
       "diesel",
       "gas"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "check_ambulance",
@@ -163,8 +140,7 @@ window.COMMAND_CATALOG = [
       "introduce",
       "hello",
       "hi"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "advise_stand_clear",
@@ -211,8 +187,7 @@ window.COMMAND_CATALOG = [
       "triage",
       "count",
       "witnesses"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "scene_safety",
@@ -229,8 +204,7 @@ window.COMMAND_CATALOG = [
       "power",
       "traffic",
       "danger"
-    ],
-    "talkPair": true
+    ]
   },
   {
     "id": "ask_what_happened",
@@ -442,7 +416,8 @@ window.COMMAND_CATALOG = [
       "stomach",
       "pelvis",
       "hips"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "inspect_arms",
@@ -456,7 +431,8 @@ window.COMMAND_CATALOG = [
       "forearm",
       "wrist",
       "palm"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "inspect_back",
@@ -469,6 +445,28 @@ window.COMMAND_CATALOG = [
       "spine",
       "lumbar",
       "scapula"
+    ],
+    "hiddenInDrawer": true
+  },
+  {
+    "id": "inspect_body",
+    "cat": "Check & Assess",
+    "minLevel": 1,
+    "label": "Inspect body part (Body Map)",
+    "aliases": [
+      "inspect",
+      "inspect body",
+      "body map",
+      "check body",
+      "look at",
+      "head",
+      "neck",
+      "chest",
+      "abdomen",
+      "back",
+      "arm",
+      "leg",
+      "foot"
     ]
   },
   {
@@ -482,7 +480,8 @@ window.COMMAND_CATALOG = [
       "ribs",
       "lungs",
       "thorax"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "inspect_head",
@@ -496,7 +495,8 @@ window.COMMAND_CATALOG = [
       "scalp",
       "eyes",
       "ears"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "inspect_legs",
@@ -510,7 +510,8 @@ window.COMMAND_CATALOG = [
       "shin",
       "thigh",
       "ankle"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "inspect_neck",
@@ -523,7 +524,8 @@ window.COMMAND_CATALOG = [
       "trachea",
       "jvd",
       "cervical"
-    ]
+    ],
+    "hiddenInDrawer": true
   },
   {
     "id": "head_to_toe",
@@ -567,42 +569,25 @@ window.COMMAND_CATALOG = [
     ]
   },
   {
-    "id": "elevate_limb",
+    "id": "elevate_patient",
     "cat": "Move & Position",
     "minLevel": 1,
-    "label": "Elevate injured limb",
+    "label": "Elevate patient (legs / limb)",
     "aliases": [
+      "elevate",
+      "elevate patient",
       "elevate limb",
-      "raise limb",
-      "raise arm",
-      "raise leg",
-      "elevate arm",
-      "elevate ankle",
-      "elevate wrist",
-      "swelling",
-      "sprain"
-    ],
-    "teamId": "team_elevate_limb"
-  },
-  {
-    "id": "elevate_legs",
-    "cat": "Move & Position",
-    "minLevel": 1,
-    "label": "Elevate legs / feet (supine)",
-    "aliases": [
       "elevate legs",
       "raise legs",
       "raise feet",
-      "elevate feet",
-      "lift legs",
-      "lift feet",
+      "raise limb",
+      "raise arm",
+      "raise leg",
       "shock position",
-      "trendelenburg",
-      "fainting",
-      "vasovagal",
-      "blood flow"
+      "swelling",
+      "sprain"
     ],
-    "teamId": "team_elevate_legs"
+    "teamId": "team_elevate_patient"
   },
   {
     "id": "move_recovery",
@@ -759,6 +744,22 @@ window.COMMAND_CATALOG = [
     "teamId": "team_support_head"
   },
   {
+    "id": "support_impaled",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Support impaled object",
+    "aliases": [
+      "support",
+      "support impaled",
+      "hold impaled",
+      "stabilize impaled",
+      "hold rebar",
+      "hold object",
+      "impaled"
+    ],
+    "teamId": "team_support_impaled"
+  },
+  {
     "id": "support_limb",
     "cat": "Move & Position",
     "minLevel": 1,
@@ -818,28 +819,15 @@ window.COMMAND_CATALOG = [
     "teamId": "team_trap_squeeze"
   },
   {
-    "id": "team_elevate_limb",
+    "id": "team_elevate_patient",
     "cat": "Move & Position",
     "minLevel": 1,
-    "label": "Team: Elevate injured limb",
+    "label": "Team: Elevate patient (legs / limb)",
     "aliases": [
       "team",
-      "team elevate limb",
-      "team raise limb",
-      "team raise arm"
-    ],
-    "hiddenInDrawer": true
-  },
-  {
-    "id": "team_elevate_legs",
-    "cat": "Move & Position",
-    "minLevel": 1,
-    "label": "Team: Elevate legs / feet (supine)",
-    "aliases": [
-      "team",
+      "team elevate",
       "team elevate legs",
-      "team raise legs",
-      "team raise feet"
+      "team elevate limb"
     ],
     "hiddenInDrawer": true
   },
@@ -867,6 +855,19 @@ window.COMMAND_CATALOG = [
       "team",
       "team support head",
       "teammate support head"
+    ],
+    "hiddenInDrawer": true
+  },
+  {
+    "id": "team_support_impaled",
+    "cat": "Move & Position",
+    "minLevel": 1,
+    "label": "Team: Support impaled object",
+    "aliases": [
+      "team",
+      "team support impaled",
+      "teammate hold impaled",
+      "teammate support impaled"
     ],
     "hiddenInDrawer": true
   },
@@ -968,6 +969,22 @@ window.COMMAND_CATALOG = [
       "nitro",
       "nitroglycerin",
       "epipen"
+    ]
+  },
+  {
+    "id": "stabilize_impaled",
+    "cat": "Treat & Intervene",
+    "minLevel": 1,
+    "label": "Bandage / pack impaled object",
+    "aliases": [
+      "impaled",
+      "embedded",
+      "stabilize object",
+      "penetrating",
+      "object",
+      "bandage impaled",
+      "pack impaled",
+      "dress impaled"
     ]
   },
   {
@@ -1117,19 +1134,6 @@ window.COMMAND_CATALOG = [
       "give breaths",
       "2 breaths",
       "pocket mask breaths"
-    ]
-  },
-  {
-    "id": "stabilize_impaled",
-    "cat": "Treat & Intervene",
-    "minLevel": 1,
-    "label": "Stabilize impaled object",
-    "aliases": [
-      "impaled",
-      "embedded",
-      "stabilize object",
-      "penetrating",
-      "object"
     ]
   },
   {

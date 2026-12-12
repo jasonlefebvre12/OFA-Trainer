@@ -302,6 +302,7 @@
         burnCooled: false,
         nonOcclusiveGauzeReady: false,
         chestWoundCovered: false,
+        impaledSupported: false,
         impaledStabilized: false,
         amputationPackaged: false,
         medicAlertChecked: false,
@@ -323,6 +324,8 @@
         hiddenHttFound: false,
         hiddenHttTreated: false,
         exposed: false,
+        exposedZones: [],
+        discoveredZones: [],
         askedWhatHappened: false,
         askedOrientation: false,
         askedPain: false,
@@ -354,6 +357,8 @@
       const state = OFA.state = JSON.parse(raw);
       if (!state.kitCounts) state.kitCounts = buildInitialKitCounts();
       if (!state.kitApplied) state.kitApplied = {};
+      if (state.flags && !state.flags.exposedZones) state.flags.exposedZones = [];
+      if (state.flags && !state.flags.discoveredZones) state.flags.discoveredZones = [];
       enterGameScreen();
     } catch (e) {
       clearSavedSession();

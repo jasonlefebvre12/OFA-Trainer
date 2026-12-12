@@ -40,7 +40,8 @@
     const talkTarget = target || "";
     const targetPrefix = talkTarget === "lpo" ? "[To LPO] " : (talkTarget === "patient" ? "[To Patient] " : "");
 
-    if (cmd.id !== "set_o2_flow" && cmd.id !== "open_aed_console") addMessage("You", targetPrefix + getCommandLabel(cmd), "user");
+    const MODAL_CMDS = ["set_o2_flow", "open_aed_console", "inspect_body", "elevate_patient", "team_elevate_patient", "direct_pressure", "team_direct_pressure"];
+    if (!MODAL_CMDS.includes(cmd.id)) addMessage("You", targetPrefix + getCommandLabel(cmd), "user");
 
     switch (cmd.id) {
       // 1. PPE
@@ -231,6 +232,29 @@
         f.headSupported = true;
         addMessage("Team", "Teammate supports the patient's head. Your hands are free.", "team");
         break;
+      case "support_impaled":
+        f.impaledSupported = true;
+        addMessage("Observation", "You manually steady and support the impaled object with both hands so it cannot shift or twist.", "observation");
+        break;
+      case "team_support_impaled":
+        f.impaledSupported = true;
+        addMessage("Team", "Teammate manually steadies and supports the impaled object so it cannot shift during movement or bandaging. Your hands are free.", "team");
+        break;
+      case "elevate_patient":
+      case "team_elevate_patient": {
+        const byTeam = (cmd.id === "team_elevate_patient");
+        if (typeof OFA.openBodyPicker === "function") {
+          OFA.openBodyPicker({
+            title: byTeam ? "Team: Elevate Patient" : "Elevate Patient",
+            subtitle: "Tap Both Legs or the specific limb to elevate",
+            showBothLegs: true,
+            respectPosition: false,
+            onSelect: (zonePick) => OFA.performElevate(byTeam, zonePick)
+          });
+          return;
+        }
+        break;
+      }
       case "elevate_legs":
       case "team_elevate_legs": {
         const byTeam = (cmd.id === "team_elevate_legs");
@@ -305,6 +329,9 @@
           addMessage("Observation", "Patient is moved onto their side without manual head/neck stabilization.", "observation");
         } else {
           addMessage("Observation", "Patient positioned smoothly onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
+        }
+        if ((sc.id === "s18_impaled_abdomen" || (sc.moiClue && sc.moiClue.toLowerCase().includes("impaled"))) && !f.impaledSupported && !f.impaledStabilized) {
+          addMessage("Observation", "Caution: Patient was rolled without supporting or packing the impaled object — the object shifted slightly! Use 'Support impaled object' (Move & Position) before moving.", "emergency", true);
         }
         checkCSpineRoll(sc);
         state.position = "side";
@@ -626,6 +653,7 @@
       }
       case "rbs":
         f.rbsDone = true;
+        if (typeof OFA.recordFindingsFromText === "function") OFA.recordFindingsFromText(sc.rbsFindings, null);
         addMessage("Observation", "Rapid Body Search (RBS): " + sc.rbsFindings, "observation");
         break;
       case "check_medicalert":
@@ -642,6 +670,13 @@
         checkSecondaryOrder(sc);
         f.headToToeDone = true;
         let cueHttNow = false;
+        if (typeof OFA.recordFindingsFromText === "function") {
+          ["head", "neck", "chest", "abdomen", "arms", "legs", "back"].forEach((zk) => {
+            if (zk === "back" && state.position === "supine") return;
+            if ((zk === "chest" || zk === "abdomen" || zk === "head") && state.position === "prone") return;
+            OFA.recordFindingsFromText(sc.inspectZones[zk], zk);
+          });
+        }
         if (sc.hiddenHtt && !(sc.hiddenHtt.zone === "back" && state.position === "supine")) {
           if (!f.hiddenHttFound) cueHttNow = true;
           f.hiddenHttFound = true;
@@ -658,6 +693,17 @@
           "observation");
         if (cueHttNow && sc.hiddenHtt) {
           addClinicalCue("Secondary finding spotted (" + sc.hiddenHtt.title + ") — " + sc.hiddenHtt.note);
+        }
+        break;
+      case "inspect_body":
+        if (typeof OFA.openBodyPicker === "function") {
+          OFA.openBodyPicker({
+            title: "Inspect Body Part",
+            subtitle: "Tap the area you want to inspect",
+            respectPosition: true,
+            onSelect: (zonePick) => OFA.performInspectZone(zonePick)
+          });
+          return;
         }
         break;
       case "inspect_head":
@@ -678,6 +724,7 @@
             if (!f.hiddenHttFound) cueZoneNow = true;
             f.hiddenHttFound = true;
           }
+          if (typeof OFA.recordFindingsFromText === "function") OFA.recordFindingsFromText(sc.inspectZones[zone], zone);
           addMessage("Observation", "Inspect " + zone + ": " + sc.inspectZones[zone], "observation");
           if (cueZoneNow && sc.hiddenHtt) {
             addClinicalCue("Secondary finding spotted (" + sc.hiddenHtt.title + ") — " + sc.hiddenHtt.note);
@@ -776,35 +823,21 @@
         }
         break;
 
-      // 8. Bleeding & Trauma (Direct Pressure + Contaminated Gloves PPE Rule!)
+      // 8. Bleeding & Trauma (Direct Pressure via Body Map + Contaminated Gloves PPE Rule!)
       case "direct_pressure":
-        f.directPressureDone = true;
-        if (sc.bleedType === "none") {
-          addMessage("Observation", "No active external bleeding requires direct pressure on this call.", "observation");
-        } else if (!f.padApplied) {
-          // Bare gloved hands without an abdominal pad / dressing
-          f.ppeMedical = false;
-          f.glovesContaminated = true;
-          addMessage("Observation",
-            "You press directly onto the wound with bare gloved hands — it does little to slow the flow, and blood saturates your gloves.",
-            "emergency", true);
-        } else if (sc.bleedType === "arterial") {
-          addMessage("Observation", "Firm direct pressure held over the pad, but bright red pulsing blood rapidly soaks through.", "emergency", true);
-        } else if (sc.bleedType === "crush") {
-          addMessage("Observation", "Direct pressure slows surface oozing; heavy bleeding continues from the crush site.", "observation");
-        } else if (sc.bleedType === "venous") {
-          f.bleedControlled = true;
-          addMessage("Observation", "Firm direct pressure over the sterile pad controls the dark venous bleeding.", "observation");
+      case "team_direct_pressure": {
+        const byTeam = (cmd.id === "team_direct_pressure");
+        if (typeof OFA.openBodyPicker === "function") {
+          OFA.openBodyPicker({
+            title: byTeam ? "Team: Apply Direct Pressure" : "Apply Direct Pressure",
+            subtitle: "Tap where to apply firm direct pressure",
+            respectPosition: true,
+            onSelect: (zonePick) => OFA.performDirectPressure(byTeam, zonePick)
+          });
+          return;
         }
         break;
-      case "team_direct_pressure":
-        if (!f.directPressureDone) {
-          addMessage("Observation", "You aren't currently holding direct pressure — place a pad and apply direct pressure first.", "observation");
-        } else {
-          f.pressurePassedOff = true;
-          addMessage("Team", "Teammate takes over holding firm direct pressure on the dressing so your hands are free.", "team");
-        }
-        break;
+      }
       case "flush_chemical":
         f.chemicalFlushed = true;
         f.woundDressed = true;
@@ -1098,19 +1131,40 @@
     const left = state.kitCounts[item.id] ?? item.qty;
 
     if (!state.kitApplied) state.kitApplied = {};
+    const DRESSING_ACT_IDS = ["kit_ab_pad_use", "kit_comp_4_use", "kit_comp_6_use", "kit_gauze_3_use", "kit_gauze_4_use", "kit_non_adh_use"];
+    const ZONE_KIT_ACT_IDS = ["kit_shears_cut", "kit_tq_apply", "kit_splint_apply", "kit_cold_apply"];
+
+    if (!act.isRemove && item.consumable && left <= 0) {
+      showToast("Out of " + item.name + " in kit!");
+      return;
+    }
+
+    if (!act.isRemove && DRESSING_ACT_IDS.includes(act.id) && typeof OFA.openBandageMenu === "function") {
+      OFA.openBandageMenu(item, act, (mode, zonePick) => {
+        OFA.applyBandageAction(item, act, mode, zonePick);
+      });
+      return;
+    }
+
+    if (!act.isRemove && ZONE_KIT_ACT_IDS.includes(act.id) && typeof OFA.openBodyPicker === "function") {
+      OFA.openBodyPicker({
+        title: item.name + " (" + act.label + ")",
+        subtitle: "Tap the body area for " + item.name,
+        respectPosition: true,
+        onSelect: (zonePick) => {
+          OFA.applyZoneKitAction(item, act, zonePick);
+        }
+      });
+      return;
+    }
+
     if (act.isRemove) {
       if (typeof OFA.isKitItemApplied === "function" && !OFA.isKitItemApplied(item)) {
         addMessage("Observation", item.name + " is not currently applied.", "observation");
         return;
       }
-    } else {
-      if (item.consumable && left <= 0) {
-        showToast("Out of " + item.name + " in kit!");
-        return;
-      }
-      if (item.consumable) {
-        state.kitCounts[item.id] = Math.max(0, left - 1);
-      }
+    } else if (item.consumable) {
+      state.kitCounts[item.id] = Math.max(0, left - 1);
     }
 
     if (act.id !== "kit_aed_open") addMessage("You", "Kit: " + item.name + " (" + act.label + ")", "user");
@@ -1480,6 +1534,280 @@
     saveSession();
   }
 
+
+  // ==================== BODY MAP & BANDAGE SUB-MENU HANDLERS ====================
+  function finishActionTurn(sc, actionId) {
+    const state = OFA.state;
+    const f = state.flags;
+    if (sc.hiddenHtt && Array.isArray(sc.hiddenHtt.treatActions) && sc.hiddenHtt.treatActions.includes(actionId)) {
+      if (f.hiddenHttFound) f.hiddenHttTreated = true;
+    }
+    OFA.advanceTurnEvents(actionId);
+    OFA.updateGameHeader();
+    OFA.renderHints();
+    OFA.saveSession();
+  }
+
+  function performInspectZone(zonePick) {
+    const state = OFA.state;
+    if (!state || !zonePick) return;
+    const sc = OFA.getActiveScenario();
+    const f = state.flags;
+    const zone = zonePick.inspectKey || "chest";
+
+    OFA.addMessage("You", "Inspect: " + zonePick.label, "user");
+    if (zone === "back" && state.position === "supine") {
+      OFA.addMessage("Observation", "Back is not accessible while patient is supine. Roll the patient onto their side to inspect the back.", "observation");
+    } else if ((zone === "chest" || zone === "abdomen" || zone === "head") && state.position === "prone") {
+      OFA.addMessage("Observation", "Anterior " + zonePick.label.toLowerCase() + " is not accessible while patient is prone. Roll supine first.", "observation");
+    } else {
+      let cueZoneNow = false;
+      if (sc.hiddenHtt && sc.hiddenHtt.zone === zone) {
+        if (!f.hiddenHttFound) cueZoneNow = true;
+        f.hiddenHttFound = true;
+      }
+      if (typeof OFA.recordFindingsFromText === "function") OFA.recordFindingsFromText(sc.inspectZones[zone], zonePick.id);
+      OFA.addMessage("Observation", "Inspect " + zonePick.label + ": " + sc.inspectZones[zone], "observation");
+      if (cueZoneNow && sc.hiddenHtt) {
+        OFA.addClinicalCue("Secondary finding spotted (" + sc.hiddenHtt.title + ") — " + sc.hiddenHtt.note);
+      }
+    }
+    finishActionTurn(sc, "inspect_" + zone);
+  }
+
+  function performDirectPressure(byTeam, zonePick) {
+    const state = OFA.state;
+    if (!state || !zonePick) return;
+    const sc = OFA.getActiveScenario();
+    const f = state.flags;
+    const loc = zonePick.label;
+
+    OFA.addMessage("You", (byTeam ? "Team: Hold direct pressure" : "Apply direct pressure") + " — " + loc, "user");
+    if (zonePick.inspectKey === "back" && state.position === "supine") {
+      OFA.addMessage("Observation", "Cannot access the back while patient is supine.", "observation");
+      finishActionTurn(sc, byTeam ? "team_direct_pressure" : "direct_pressure");
+      return;
+    }
+
+    f.directPressureDone = true;
+    if (byTeam) f.pressurePassedOff = true;
+
+    const who = byTeam ? "Teammate holds" : "You hold";
+    const sender = byTeam ? "Team" : "Observation";
+    const tag = byTeam ? "team" : "observation";
+
+    if (sc.bleedType === "none" && !f.hiddenHttFound) {
+      OFA.addMessage("Observation", "No active external bleeding requires direct pressure on " + loc + ".", "observation");
+    } else if (!f.padApplied) {
+      f.ppeMedical = false;
+      f.glovesContaminated = true;
+      OFA.addMessage("Observation", who + " direct pressure on " + loc + " with bare gloved hands (no sterile pad) — blood saturates the gloves!", "emergency", true);
+    } else if (sc.bleedType === "arterial") {
+      OFA.addMessage("Observation", who + " firm direct pressure over the pad on " + loc + ", but bright red pulsing blood rapidly soaks through.", "emergency", true);
+    } else if (sc.bleedType === "crush") {
+      OFA.addMessage(sender, who + " direct pressure on " + loc + " — slows surface oozing, though heavy bleeding continues from the crush site.", tag);
+    } else {
+      f.bleedControlled = true;
+      OFA.addMessage(sender, who + " firm direct pressure over the sterile pad on " + loc + ", controlling the venous bleeding.", tag);
+    }
+    finishActionTurn(sc, byTeam ? "team_direct_pressure" : "direct_pressure");
+  }
+
+  function performElevate(byTeam, zonePick) {
+    const state = OFA.state;
+    if (!state || !zonePick) return;
+    const sc = OFA.getActiveScenario();
+    const f = state.flags;
+    const loc = zonePick.label;
+    const sender = byTeam ? "Team" : "Observation";
+    const tag = byTeam ? "team" : "observation";
+    const who = byTeam ? "Teammate elevates" : "You elevate";
+
+    OFA.addMessage("You", (byTeam ? "Team: Elevate" : "Elevate") + " — " + loc, "user");
+
+    const isBothLegs = zonePick.id === "both_legs";
+    const legContraIds = [
+      "s6_cardiac_chest", "s7_crush_leg", "s8_h2s_sump", "s14_breakroom_choking",
+      "s16_anaphylaxis", "s17_open_pneumo", "s18_impaled_abdomen", "s22_stroke_golden_hour",
+      "s23_copd_exacerbation", "s24_off_the_rails_abdomen", "s27_flail_chest", "s28_chlorine_leak"
+    ];
+
+    if (isBothLegs) {
+      if (sc.isCardiacArrest || state.dynamicArrest) {
+        f.unsafeElevation = true;
+        OFA.addMessage("Observation", "Keep the patient flat (supine) on a firm surface for high-quality CPR — do not elevate the legs.", "emergency", true);
+      } else if (sc.cSpineRequired) {
+        f.unsafeElevation = true;
+        OFA.addMessage("Observation", "Raising the legs can shift the spine — keep a suspected spinal patient flat and inline.", "emergency", true);
+      } else if (legContraIds.includes(sc.id)) {
+        f.unsafeElevation = true;
+        OFA.addMessage("Observation", who + " both legs, but the patient becomes more uncomfortable — leg elevation is contraindicated with chest/breathing distress, stroke, cardiac, abdominal, or lower-limb crush injuries.", "emergency", true);
+      } else if (sc.suspensionTrauma) {
+        f.unsafeElevation = true;
+        OFA.addMessage("Observation", "Caution: after prolonged harness suspension, aggressively elevating both legs can worsen reflow stress. Keep flat or semi-recumbent.", "emergency", true);
+      } else if (state.position !== "supine") {
+        OFA.addMessage("Observation", "Position the patient supine first before elevating their legs/feet.", "observation");
+      } else if (sc.legElevationHelps && state.expectedTransportOverride !== "load_and_go") {
+        f.legsElevated = true;
+        state.liveVitals.hr = Math.max(68, state.liveVitals.hr - 6);
+        OFA.addMessage(sender, who + " both legs ~20–30 cm while supine. Blood flow returns to the core and dizziness improves.", tag);
+      } else {
+        f.legsElevated = true;
+        OFA.addMessage(sender, who + " both legs slightly while supine. Note: WorkSafeBC 2024 no longer requires routine leg elevation for trauma shock — keeping the patient flat, still, and warm takes priority.", tag);
+      }
+      finishActionTurn(sc, byTeam ? "team_elevate_legs" : "elevate_legs");
+      return;
+    }
+
+    // Single limb elevation
+    if (["head", "neck", "chest", "abdomen", "back"].includes(zonePick.id)) {
+      OFA.addMessage("Observation", "Select a limb (arm, leg, foot) or Both Legs to elevate.", "observation");
+    } else if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
+      if (sc.id === "s7_crush_leg" && f.hiddenHttFound && zonePick.id === "right_arm") {
+        f.limbElevated = true;
+        OFA.addMessage(sender, who + " and supports the swollen Right Arm/wrist (keeping the crushed right leg flat on the ground). Swelling and throbbing ease slightly.", tag);
+      } else {
+        OFA.addMessage("Observation", "Full limb elevation does NOT stop severe arterial or crush bleeding — keep the limb low/supported and rely on direct pressure + tourniquet.", "emergency", true);
+      }
+    } else if (sc.limbElevationHelps || f.hiddenHttFound) {
+      f.limbElevated = true;
+      OFA.addMessage(sender, who + " and supports the " + loc + ", helping reduce swelling, oozing, and throbbing.", tag);
+    } else {
+      f.limbElevated = true;
+      OFA.addMessage(sender, who + " the " + loc + " slightly to support it.", tag);
+    }
+    finishActionTurn(sc, byTeam ? "team_elevate_limb" : "elevate_limb");
+  }
+
+  function applyBandageAction(item, act, mode, zonePick) {
+    const state = OFA.state;
+    if (!state || !item || !mode || !zonePick) return;
+    const sc = OFA.getActiveScenario();
+    const f = state.flags;
+    const left = state.kitCounts[item.id] ?? item.qty;
+    if (item.consumable && left <= 0) {
+      OFA.showToast("Out of " + item.name + " in kit!");
+      return;
+    }
+    if (item.consumable) {
+      state.kitCounts[item.id] = Math.max(0, left - 1);
+    }
+
+    const loc = zonePick.label;
+    OFA.addMessage("You", "Kit: " + item.name + " — " + mode.label + " (" + loc + ")", "user");
+
+    f.padApplied = true;
+    f.nonOcclusiveGauzeReady = true;
+
+    let trackedId = act.id;
+    switch (mode.id) {
+      case "direct_pressure":
+        f.directPressureDone = true;
+        if (sc.bleedType === "arterial") {
+          OFA.addMessage("Observation", item.name + " pressed firmly onto " + loc + ", but bright red pulsing blood rapidly soaks through.", "emergency", true);
+        } else if (sc.bleedType === "crush") {
+          OFA.addMessage("Observation", item.name + " pressed over " + loc + " — slows surface oozing, though heavy crush bleeding continues.", "observation");
+        } else {
+          f.bleedControlled = true;
+          OFA.addMessage("Observation", item.name + " placed on " + loc + " with firm direct pressure — bleeding is controlled.", "observation");
+        }
+        trackedId = "direct_pressure";
+        break;
+      case "bandage":
+        f.woundDressed = true;
+        OFA.addMessage("Observation", item.name + " applied cleanly to bandage/dress the wound on " + loc + ".", "observation");
+        break;
+      case "cover":
+        f.woundDressed = true;
+        OFA.addMessage("Observation", item.name + " placed gently to cover and protect " + loc + ".", "observation");
+        break;
+      case "wet_burn":
+        f.woundDressed = true;
+        f.burnCooled = true;
+        OFA.addMessage("Observation", item.name + " moistened with clean cool water/saline and applied gently over the burn on " + loc + ".", "observation");
+        trackedId = "cool_burn";
+        break;
+      case "open_chest":
+        if (state.position === "prone") {
+          OFA.addMessage("Observation", "Anterior chest is not accessible while patient is prone.", "observation");
+        } else {
+          f.chestWoundCovered = true;
+          f.woundDressed = true;
+          OFA.addMessage("Observation", item.name + " applied over the open chest wound on " + loc + ", leaving one side unsealed (vented) so trapped air can escape.", "observation");
+          trackedId = "cover_chest_wound";
+        }
+        break;
+      case "pack_impaled":
+        f.impaledStabilized = true;
+        f.woundDressed = true;
+        OFA.addMessage("Observation", item.name + " packed snugly around the base of the impaled object on " + loc + " to prevent movement without pressing on the object.", "observation");
+        trackedId = "stabilize_impaled";
+        break;
+    }
+
+    finishActionTurn(sc, trackedId);
+  }
+
+  function applyZoneKitAction(item, act, zonePick) {
+    const state = OFA.state;
+    if (!state || !item || !act || !zonePick) return;
+    const sc = OFA.getActiveScenario();
+    const f = state.flags;
+    const left = state.kitCounts[item.id] ?? item.qty;
+    if (item.consumable && left <= 0) {
+      OFA.showToast("Out of " + item.name + " in kit!");
+      return;
+    }
+    if (item.consumable) {
+      state.kitCounts[item.id] = Math.max(0, left - 1);
+    }
+
+    const loc = zonePick.label;
+    OFA.addMessage("You", "Kit: " + item.name + " (" + act.label + " — " + loc + ")", "user");
+
+    switch (act.id) {
+      case "kit_shears_cut":
+        if (state.position === "prone" && ["chest", "abdomen", "head"].includes(zonePick.id)) {
+          OFA.addMessage("Observation", "Limited anterior access while prone — roll supine to cut and expose " + loc + ".", "observation");
+        } else {
+          f.exposed = true;
+          if (!Array.isArray(f.exposedZones)) f.exposedZones = [];
+          if (!f.exposedZones.includes(zonePick.id)) f.exposedZones.push(zonePick.id);
+          OFA.addMessage("Observation", "Trauma shears used to cut and expose coveralls/clothing around " + loc + ".", "observation");
+        }
+        break;
+      case "kit_tq_apply":
+        f.tourniquetApplied = true;
+        if (["head", "neck", "chest", "abdomen", "back"].includes(zonePick.id)) {
+          OFA.addMessage("Observation", "A tourniquet can only be applied to an extremity (arm or leg), not " + loc + "!", "emergency", true);
+        } else if (sc.bleedType === "arterial" || sc.bleedType === "crush") {
+          f.bleedControlled = true;
+          OFA.addMessage("Observation", "Arterial Bleed Tourniquet applied high and tight on " + loc + ", windlass tightened until bleeding stops, and time noted. Hemorrhage controlled.", "observation");
+        } else {
+          f.unnecessaryTourniquet = true;
+          OFA.addMessage("Observation", "Tourniquet applied to " + loc + ", though no life-threatening extremity arterial bleed or crush injury was present.", "observation");
+        }
+        break;
+      case "kit_splint_apply":
+        if (!state.kitApplied) state.kitApplied = {};
+        state.kitApplied.kit_splint = true;
+        OFA.addMessage("Observation", "Padded Malleable Splint applied to immobilize " + loc + "; distal circulation/sensation rechecked.", "observation");
+        break;
+      case "kit_cold_apply":
+        if (!state.kitApplied) state.kitApplied = {};
+        state.kitApplied.kit_cold_pack = true;
+        OFA.addMessage("Observation", "Instant Cold Pack activated, wrapped, and applied to " + loc + " to reduce localized swelling.", "observation");
+        break;
+    }
+
+    finishActionTurn(sc, act.id);
+  }
+
+  OFA.performInspectZone = performInspectZone;
+  OFA.performDirectPressure = performDirectPressure;
+  OFA.performElevate = performElevate;
+  OFA.applyBandageAction = applyBandageAction;
+  OFA.applyZoneKitAction = applyZoneKitAction;
   OFA.executeCommand = executeCommand;
   OFA.executeKitAction = executeKitAction;
   OFA.applyO2Flow = applyO2Flow;
