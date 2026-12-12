@@ -45,10 +45,16 @@
       state.emsEta = Math.max(0, state.emsEta - step);
     }
 
+    // Scenario patient-side clock only starts once you arrive on scene ('Don't move...')
+    if (!f.introConsent) {
+      return;
+    }
+    state.contactTurns = (state.contactTurns || 0) + 1;
+
     // Fire scenario-specific randomized events (including mild-to-RTC escalations)
     if (state.scheduledEvents && state.scheduledEvents.length) {
       state.scheduledEvents.forEach((ev) => {
-        if (!ev.fired && state.turn >= ev.triggerTurn) {
+        if (!ev.fired && state.contactTurns >= ev.triggerTurn) {
           ev.fired = true;
           if (ev.type === "vomit") {
             state.vomitTriggered = true;
@@ -89,14 +95,37 @@
       }
     }
 
-    if (state.difficulty === "hard" && !state.vomitTriggered && state.vomitTriggerTurn > 0 && state.turn >= state.vomitTriggerTurn) {
-      state.vomitTriggered = true;
-      state.vomitingActive = true;
-      const hasMask = ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device);
-      addMessage("Observation", "The patient suddenly gags and begins vomiting." + (hasMask ? " Vomit is filling the oxygen mask! Remove the mask immediately and clear the airway!" : " Liquid emesis is pooling in the mouth with loud gurgling respirations."), "emergency", true);
+    if (state.difficulty === "hard" && !state.curveballTriggered && !(sc.isCardiacArrest || state.dynamicArrest)) {
+      if (!state.curveballPlan) {
+        state.curveballPlan = buildScenarioCurveballPlan(sc);
+      }
+      const plan = state.curveballPlan;
+      if (plan && plan.type && plan.type !== "none") {
+        const ct = state.contactTurns || 0;
+        let ready = false;
+        if (plan.trigger === "blanket") {
+          ready = f.blanketApplied && state.blanketAppliedTurn >= 0 && ct >= state.blanketAppliedTurn + plan.delay;
+        } else if (plan.trigger === "pad") {
+          ready = f.padApplied && !f.tourniquetApplied && state.padAppliedTurn >= 0 && ct >= state.padAppliedTurn + plan.delay;
+        } else if (plan.trigger === "mask") {
+          ready = state.o2Device === "nrb" && state.maskAppliedTurn >= 0 && ct >= state.maskAppliedTurn + plan.delay;
+        } else if (plan.trigger === "opa") {
+          ready = f.opaInserted && state.opaInsertedTurn >= 0 && ct >= state.opaInsertedTurn + plan.delay;
+        } else {
+          ready = ct >= plan.delay;
+        }
+
+        if (ready) {
+          state.curveballTriggered = true;
+          state.curveballType = plan.type;
+          fireCurveball(plan.type, state, sc, f, addMessage);
+        }
+      } else {
+        state.curveballTriggered = true;
+      }
     }
 
-    if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.turn % 2 === 0) {
+    if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.contactTurns % 2 === 0) {
       const lv = state.liveVitals;
       const tr = sc.vitals.trend || { hrDelta: 0, spo2Delta: 0, rrDelta: 0 };
       const o2On = state.o2Flow !== "Off" && state.o2Device !== "none";
@@ -224,6 +253,209 @@
   }
 
   // ==================== CLINICAL ACTION EXECUTION ====================
+
+
+  const SCENARIO_CURVEBALLS = {
+    s1_co_pit: {
+      chance: 0.60,
+      options: [
+        { type: "gas_alarm", trigger: "contact", minDelay: 5, maxDelay: 9 },
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "opa_gag",   trigger: "opa",     minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    s2_hyd_arterial: {
+      chance: 0.60,
+      options: [
+        { type: "rebleed",   trigger: "pad",     minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s3_fall_ladder: {
+      chance: 0.55,
+      options: [
+        { type: "seizure",   trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s4_elec: {
+      chance: 0.55,
+      options: [
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    s5_hypoglycemia: {
+      chance: 0.60,
+      options: [
+        { type: "seizure",   trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "opa_gag",   trigger: "opa",     minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    s6_cardiac_chest: {
+      chance: 0.55,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s7_crush_leg: {
+      chance: 0.60,
+      options: [
+        { type: "rebleed",   trigger: "pad",     minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s8_h2s_sump: {
+      chance: 0.60,
+      options: [
+        { type: "gas_alarm", trigger: "contact", minDelay: 5, maxDelay: 9 },
+        { type: "seizure",   trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s9_battery_acid: {
+      chance: 0.45,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 7, maxDelay: 11 }
+      ]
+    },
+    s11_confined_o2: {
+      chance: 0.60,
+      options: [
+        { type: "gas_alarm", trigger: "contact", minDelay: 5, maxDelay: 9 },
+        { type: "opa_gag",   trigger: "opa",     minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    s12_rollover_lv: {
+      chance: 0.55,
+      options: [
+        { type: "seizure",   trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s13_harness_suspension: {
+      chance: 0.55,
+      options: [
+        { type: "loc_drop",  trigger: "contact", minDelay: 5, maxDelay: 9 },
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s15_opioid_od: {
+      chance: 0.60,
+      options: [
+        { type: "opa_gag",   trigger: "opa",     minDelay: 2, maxDelay: 5 },
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s16_anaphylaxis: {
+      chance: 0.55,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s17_open_pneumo: {
+      chance: 0.55,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s18_impaled_abdomen: {
+      chance: 0.55,
+      options: [
+        { type: "vomit",     trigger: "contact", minDelay: 6, maxDelay: 10 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s19_amputation: {
+      chance: 0.60,
+      options: [
+        { type: "rebleed",   trigger: "pad",     minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 6, maxDelay: 10 }
+      ]
+    },
+    s20_steam_burn: {
+      chance: 0.45,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 },
+        { type: "loc_drop",  trigger: "contact", minDelay: 7, maxDelay: 11 }
+      ]
+    },
+    s23_copd_exacerbation: {
+      chance: 0.55,
+      options: [
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    s25_hypothermia: {
+      chance: 0.55,
+      options: [
+        { type: "vomit",     trigger: "blanket", minDelay: 2, maxDelay: 6 }
+      ]
+    },
+    s28_chlorine_leak: {
+      chance: 0.60,
+      options: [
+        { type: "gas_alarm", trigger: "contact", minDelay: 5, maxDelay: 9 },
+        { type: "mask_off",  trigger: "mask",    minDelay: 2, maxDelay: 5 }
+      ]
+    },
+    // Scenarios that already have built-in scripted randomEvents get a light optional curveball only
+    s22_stroke_golden_hour: { chance: 0.25, options: [{ type: "mask_off", trigger: "mask", minDelay: 2, maxDelay: 5 }] },
+    s27_flail_chest:        { chance: 0.25, options: [{ type: "mask_off", trigger: "mask", minDelay: 2, maxDelay: 5 }] },
+    s29_heat_stress:        { chance: 0.25, options: [{ type: "loc_drop", trigger: "contact", minDelay: 6, maxDelay: 10 }] },
+    s30_minor_cut_wildcard: { chance: 0.25, options: [{ type: "rebleed",  trigger: "pad", minDelay: 2, maxDelay: 5 }] }
+  };
+
+  function buildScenarioCurveballPlan(sc) {
+    const cfg = SCENARIO_CURVEBALLS[sc.id];
+    if (!cfg || !cfg.options || !cfg.options.length) {
+      return { type: "none" };
+    }
+    if (Math.random() > cfg.chance) {
+      return { type: "none" };
+    }
+    const opt = cfg.options[Math.floor(Math.random() * cfg.options.length)];
+    const delay = opt.minDelay + Math.floor(Math.random() * (opt.maxDelay - opt.minDelay + 1));
+    return {
+      type: opt.type,
+      trigger: opt.trigger,
+      delay: delay
+    };
+  }
+
+  function fireCurveball(pick, state, sc, f, addMessage) {
+    if (pick === "vomit") {
+      state.vomitTriggered = true;
+      state.vomitingActive = true;
+      state.turnedSideForVomit = false;
+      const hasMask = ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device);
+      const warmNote = sc.id === "s25_hypothermia" ? "As the patient begins warming up under the blanket, they " : "The patient ";
+      addMessage("Observation", warmNote + "suddenly gags and begins vomiting." + (hasMask ? " Vomit is filling the oxygen mask! Remove the mask immediately and clear the airway!" : " Liquid emesis is pooling in the mouth with loud gurgling respirations."), "emergency", true);
+    } else if (pick === "rebleed") {
+      f.bleedControlled = false;
+      addMessage("Observation", "Fresh blood suddenly soaks through the dressing! Reapply firm direct pressure with a fresh pad or escalate to a tourniquet if needed.", "emergency", true);
+    } else if (pick === "mask_off") {
+      state.o2Device = "none";
+      addMessage("Patient", "Patient suddenly panics and pulls the Non-Rebreather mask off their face: \"I can't breathe with that thing strapped on me!\" Calm/explain O2 or switch to a Nasal Cannula.", "emergency", true);
+    } else if (pick === "opa_gag") {
+      state.vomitTriggered = true;
+      state.vomitingActive = true;
+      addMessage("Observation", "Patient's gag reflex returns — they start gagging violently on the OPA! Remove the OPA from the Kit immediately and protect the airway.", "emergency", true);
+    } else if (pick === "gas_alarm") {
+      addMessage("Gas Monitor", "ALARM! Your personal 5-gas monitor chirps loudly as a fresh pocket of gas drifts through the area — check your 5-gas monitor readings under Devices and verify PPE/extraction!", "emergency", true);
+    } else if (pick === "seizure") {
+      state.seizureTriggered = true;
+      state.seizureActive = true;
+      state.seizureCleared = false;
+      addMessage("Observation", "The patient suddenly stiffens and begins having a generalized tonic-clonic seizure! Call 'Don't touch the patient, stand clear!' and release all holds.", "emergency", true);
+    } else if (pick === "loc_drop") {
+      state.liveVitals.spo2 = Math.max(78, state.liveVitals.spo2 - 4);
+      addMessage("Observation", "The patient's eyes roll back and they slump limp with loud snoring respirations! Open the airway immediately (jaw-thrust / head-tilt) or roll into recovery.", "emergency", true);
+    }
+  }
 
   OFA.advanceTurnEvents = advanceTurnEvents;
   OFA.markBigMove = markBigMove;

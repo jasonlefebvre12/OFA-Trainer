@@ -155,7 +155,9 @@
       case "call_merp":
         f.merpCalled = true;
         if (state.merpCalledTurn < 0) state.merpCalledTurn = state.turn;
-        addMessage("Dispatch", sc.merpMessage || "MERP activated. Mine Rescue backup, ambulance (ETA ~" + state.emsEta + " min), and AED/trauma kit are en route to your location.", "dispatch");
+        addMessage("Dispatch", sc.merpMessage || (sc.kitDelayed
+          ? "MERP activated. Mine Rescue backup with trauma kit and ZOLL AED 3, plus BC EHS ambulance (ETA ~" + state.emsEta + " min), are en route to your location."
+          : "MERP activated. Mine Rescue backup and BC EHS ambulance (ETA ~" + state.emsEta + " min) are en route. You are responding in the ETV with your First Aid Kit and ZOLL AED 3."), "dispatch");
         break;
       case "call_stars": {
         f.starsCalled = true;
@@ -184,7 +186,11 @@
         if (talkTarget === "lpo") {
           addMessage("LPO", "\"Relax, I'm not the one hurt — I'm the one who called you! Go talk to the patient.\"", "bystander");
         } else {
+          const firstArrival = !f.introConsent;
           f.introConsent = true;
+          if (firstArrival && !sc.kitDelayed) {
+            addMessage("Team", "You arrive on scene in the ETV with your First Aid Kit and ZOLL AED 3 and approach the patient.", "team");
+          }
           if (sc.locType === "conscious") {
             addMessage("Patient", "\"Okay, I'm staying still — yeah, please help me!\"", "patient");
           } else if (sc.locType === "semi") {
@@ -1204,6 +1210,7 @@
       }
       case "kit_nrb_apply":
         state.o2Device = "nrb";
+        state.maskAppliedTurn = state.contactTurns || 0;
         if (sc.claustrophobic && sc.locType === "conscious") {
           addMessage("Patient", "Patient pulls nervously at the Non-Rebreather mask: \"I can't stand this tight mask over my face—I feel claustrophobic! Can we switch to a nasal cannula?\"", "patient");
         } else {
@@ -1275,6 +1282,7 @@
           addMessage("Observation", "Roll patient supine before inserting an oral airway (OPA).", "observation");
         } else {
           f.opaInserted = true;
+          state.opaInsertedTurn = state.contactTurns || 0;
           addMessage("Observation", "OPA measured from corner of mouth to earlobe and inserted cleanly with no gag reflex.", "observation");
         }
         break;
@@ -1429,6 +1437,7 @@
       case "kit_emerg_blanket_cover":
       case "kit_wool_cover":
         f.blanketApplied = true;
+        if (state.blanketAppliedTurn < 0) state.blanketAppliedTurn = state.contactTurns || 0;
         state.kitApplied[item.id] = true;
         addMessage("Observation", item.name + " tucked around the patient to preserve body heat and manage shock.", "observation");
         break;
@@ -1717,6 +1726,7 @@
 
     f.padApplied = true;
     f.nonOcclusiveGauzeReady = true;
+    if (state.padAppliedTurn < 0) state.padAppliedTurn = state.contactTurns || 0;
 
     let trackedId = act.id;
     switch (mode.id) {
