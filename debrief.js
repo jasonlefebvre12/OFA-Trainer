@@ -83,8 +83,8 @@
     if (sc.meds && sc.meds.epipenIndicated) {
       gradeItem("Epinephrine auto-injector administered for anaphylaxis", f.epipenGiven, 12, "Anaphylactic shock requires prompt Epinephrine auto-injector administration from the Kit.");
     }
-    if (sc.gases.suspected.length && !sc.gases.suspected[0].startsWith("None")) {
-      gradeItem("Mine gases / SDS hazards checked", f.gasesChecked || f.sdsChecked || f.ppeGasMonitor, 8, "Check personal gas monitor readings and SDS on gas/chemical scenes.");
+    if (state.o2Flow !== "Off" && state.o2Device === "none") {
+      gradeItem("Oxygen delivery device attached (mask / nasal cannula)", false, 8, "Oxygen flow was turned on (" + state.o2Flow + ") without attaching a mask or nasal cannula from the Kit to the patient.");
     }
     if (f.unsafeGlucose) {
       items.push({ label: "SAFETY ERROR: Oral glucose given to unconscious patient", passed: false, pts: isEasy ? 0 : 15 });

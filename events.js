@@ -99,7 +99,7 @@
     if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.turn % 2 === 0) {
       const lv = state.liveVitals;
       const tr = sc.vitals.trend || { hrDelta: 0, spo2Delta: 0, rrDelta: 0 };
-      const o2On = state.o2Flow !== "Off";
+      const o2On = state.o2Flow !== "Off" && state.o2Device !== "none";
       const bleedUncontrolled = sc.bleedType !== "none" && !f.bleedControlled;
 
       let prevHr = lv.hr;

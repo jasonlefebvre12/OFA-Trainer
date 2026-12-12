@@ -26,6 +26,25 @@
     return "\"" + slurred + "...\"";
   }
 
+
+  function describePulse(sc, state) {
+    const hr = state.liveVitals.hr || 80;
+    const isShocky = sc.bleedType === "arterial" || sc.bleedType === "crush" || state.liveVitals.spo2 < 90 || (state.liveVitals.skin || "").toLowerCase().includes("pale");
+    if (hr >= 120) return isShocky ? "rapid and weak/thready" : "rapid and strong";
+    if (hr >= 100) return isShocky ? "rapid and slightly weak" : "rapid and regular";
+    if (hr <= 55) return "slow and weak";
+    return "regular and strong";
+  }
+
+  function describeBreathing(sc, state) {
+    const rr = state.liveVitals.rr || 16;
+    const labored = sc.isCopd || state.liveVitals.spo2 < 92 || rr >= 26;
+    if (rr >= 24) return labored ? "rapid and labored" : "rapid and shallow";
+    if (rr <= 10) return "slow and shallow";
+    if (rr >= 20) return "slightly fast";
+    return "regular and unlabored";
+  }
+
   function executeCommand(cmd, target) {
     const state = OFA.state;
     const { getCommandLabel, getActiveScenario, addMessage, addClinicalCue, hideAutocomplete, closeDrawer, closeKitDrawer, advanceTurnEvents, updateGameHeader, renderHints, saveSession, showToast, openDebrief, markBigMove, checkCSpineRoll, handleCSpineHandoff, isCoOrSmokeScenario, getGcsDisplay, checkSecondaryOrder, checkPostMoveABCComplete } = OFA;
@@ -428,7 +447,7 @@
         if ((sc.isCardiacArrest || state.dynamicArrest)) {
           addMessage("Observation", "No normal breathing detected — only an isolated agonal gasp.", "emergency", true);
         } else {
-          addMessage("Observation", "Breathing present — rate approx. " + state.liveVitals.rr + " /min.", "observation");
+          addMessage("Observation", "Breathing: Present — " + describeBreathing(sc, state) + ".", "observation");
         }
         break;
       case "reassess_abcs":
@@ -445,8 +464,8 @@
           addMessage("Observation",
             "ABC Reassessment" + (f.bigMoveOccurred ? " (post-move)" : "") + ":\n" +
             "• Airway: " + (state.vomitingActive ? "OBSTRUCTED (emesis/gurgling!)" : "Patent" + (f.opaInserted ? " (OPA seated)" : "")) + "\n" +
-            "• Breathing: " + state.liveVitals.rr + " /min\n" +
-            "• Circulation: Pulse " + state.liveVitals.hr + " bpm, skin " + state.liveVitals.skin.toLowerCase() + (sc.bleedType !== "none" ? (f.bleedControlled ? " (bleeding controlled)" : " (ACTIVE BLEEDING!)") : ""),
+            "• Breathing: " + describeBreathing(sc, state) + "\n" +
+            "• Circulation: Pulse " + describePulse(sc, state) + ", skin " + state.liveVitals.skin.toLowerCase() + (sc.bleedType !== "none" ? (f.bleedControlled ? " (bleeding controlled)" : " (ACTIVE BLEEDING!)") : ""),
             "observation");
         }
         break;
@@ -596,28 +615,28 @@
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
         addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Carotid pulse: Absent."
-          : "Carotid pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
+          : "Carotid pulse: Present — " + describePulse(sc, state) + ".", "observation");
         break;
       case "check_pulse_radial_rh":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
         addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Right radial pulse: Absent."
-          : "Right radial pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
+          : "Right radial pulse: Present — " + describePulse(sc, state) + ".", "observation");
         break;
       case "check_pulse_radial_lh":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
         addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Left radial pulse: Absent."
-          : "Left radial pulse: Present, " + state.liveVitals.hr + " bpm.", "observation");
+          : "Left radial pulse: Present — " + describePulse(sc, state) + ".", "observation");
         break;
       case "check_pulse_pedal":
         f.pulseChecked = true;
         if (f.abcDueAfterMove) { f.postMoveC = true; checkPostMoveABCComplete(); }
         addMessage("Observation", (sc.isCardiacArrest || state.dynamicArrest)
           ? "Pedal pulses: Absent."
-          : "Pedal pulses: Present bilaterally, " + state.liveVitals.hr + " bpm.", "observation");
+          : "Pedal pulses: Present bilaterally — " + describePulse(sc, state) + ".", "observation");
         break;
       case "check_pulse_distal":
         f.pulseChecked = true;
