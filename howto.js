@@ -75,36 +75,42 @@
     },
     {
       screen: "game",
+      modal: "body",
+      selector: ".bp-card",
+      title: "11. Updating Body Map (Red X)",
+      text: "Starts clean with no spoilers. As you find injuries on RBS, Head-to-Toe, or Inspect, a Red X appears on the Front/Back map so you can target bandages, shears, tourniquets, and splints."
+    },
+    {
+      screen: "game",
       selector: "#commandInput",
-      title: "11. Quick Search Bar",
+      title: "12. Quick Search Bar",
       text: "Know what you want? Type any action or kit item (like \"rbs\", \"direct pressure\", \"nrb\", or \"erg\") and tap Go to fire it fast without scrolling menus."
     },
     {
       screen: "game",
       selector: "#gameScreen .header-right-btns",
-      title: "12. ERG & Debrief",
+      title: "13. ERG & Debrief",
       text: "Tap ERG anytime to check the CANUTEC Emergency Response Guidebook & Mine Gases. When finished (or after EMS handover), tap Debrief for your scored checklist and clinical notes."
     },
     {
       screen: "game",
       modal: "o2",
       selector: "#o2DialModal > div, .o2-dial-card, .o2-card",
-      title: "13. Oxygen Regulator Dial",
+      title: "14. Oxygen Regulator Dial",
       text: "Use Actions → Devices → Set Oxygen Flow to spin the regulator dial from Off up to 15 LPM. Remember to attach a mask or nasal cannula from the Kit so O2 reaches the patient."
     },
     {
       screen: "game",
       modal: "aed",
       selector: ".zoll-card",
-      title: "14. ZOLL AED 3 Console",
+      title: "15. ZOLL AED 3 Console",
       text: "Power on the AED, follow the screen prompts, call Stand Clear before analyzing or shocking, and press the flashing ⚡ Shock button when advised."
     },
     {
       screen: "game",
-      modal: "body",
-      selector: ".bp-card",
-      title: "15. Updating Body Map (Red X)",
-      text: "Starts clean with no spoilers. As you find injuries on RBS, Head-to-Toe, or Inspect, a Red X appears on the Front/Back map so you can target bandages, shears, tourniquets, and splints."
+      selector: "#pillAedQuick",
+      title: "16. Quick-Access AED Button",
+      text: "Once the AED is powered on, this ⚡ AED button stays right under Debrief so you can jump straight back into the console between CPR rounds and Stand Clear calls without digging back into the Kit."
     }
   ];
 
@@ -250,7 +256,7 @@
       <div id="htRing" class="ht-ring"></div>
       <div id="htCard" class="ht-card pos-bottom" role="dialog" aria-modal="true">
         <div class="ht-top-bar">
-          <span id="htBadge" class="ht-badge">Step 1 of 15</span>
+          <span id="htBadge" class="ht-badge">Step 1 of 16</span>
           <button id="htSkipBtn" class="ht-skip" type="button">Close &times;</button>
         </div>
         <h3 id="htTitle" class="ht-title"></h3>

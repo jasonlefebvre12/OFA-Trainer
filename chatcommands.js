@@ -99,6 +99,19 @@
     if (state.vomitingActive) ap.classList.remove("hidden");
     else ap.classList.add("hidden");
 
+    // Quick-Access AED Pill (visible once powered on, right under Debrief)
+    const aedP = $("pillAedQuick");
+    if (aedP) {
+      if (state.aedPoweredOn) {
+        const armed = !!f.aedApplied && state.aedPhase === "awaiting_clear_shock";
+        aedP.className = "pill " + (armed ? "pill-alert" : "pill-green");
+        aedP.innerHTML = armed ? "&#x26A1; SHOCK" : "&#x26A1; AED";
+        aedP.classList.remove("hidden");
+      } else {
+        aedP.classList.add("hidden");
+      }
+    }
+
     // Access Bar
     $("statusPosition").textContent = OFA.POSITION_LABELS[state.position] || state.position;
     let cText = "Unheld";

@@ -344,8 +344,7 @@
         </div>
 
         <div class="zoll-controls">
-          <button id="zollStandClearBtn" class="zoll-ctrl-btn clear-btn" type="button">Don't Touch, Stand Clear!</button>
-          <button id="zollAnalyzeBtn" class="zoll-ctrl-btn primary" type="button">Analyze Rhythm</button>
+          <button id="zollAnalyzeBtn" class="zoll-ctrl-btn primary" style="grid-column: 1 / -1;" type="button">Analyze Rhythm</button>
           <button id="zollCloseBtn" class="zoll-ctrl-btn close-span" type="button">Close AED Console</button>
         </div>
       </div>
@@ -359,7 +358,6 @@
     document.getElementById("zollCloseBtn").addEventListener("click", closeAedConsole);
     document.getElementById("zollPwrBtn").addEventListener("click", handlePowerToggle);
     document.getElementById("zollChildBtn").addEventListener("click", handleChildToggle);
-    document.getElementById("zollStandClearBtn").addEventListener("click", handleStandClear);
     document.getElementById("zollAnalyzeBtn").addEventListener("click", handleAnalyze);
     document.getElementById("zollShockBtn").addEventListener("click", handleShockPress);
 
@@ -404,7 +402,6 @@
     const elapsedEl = document.getElementById("zollElapsed");
     const shockBtn = document.getElementById("zollShockBtn");
     const childBtn = document.getElementById("zollChildBtn");
-    const clearBtn = document.getElementById("zollStandClearBtn");
 
     const isOn = !!state.aedPoweredOn;
     const isArrest = !!(sc.isCardiacArrest || state.dynamicArrest);
@@ -416,9 +413,6 @@
     lcd.classList.toggle("off", !isOn);
     shockBtn.classList.toggle("armed", armed);
     childBtn.classList.toggle("active", !!state.aedChildMode);
-
-    clearBtn.classList.toggle("done", !!state.standClearAdvised);
-    clearBtn.textContent = state.standClearAdvised ? "Stand Clear: YES" : "Don't Touch, Stand Clear!";
 
     modePill.textContent = state.aedChildMode ? "CHILD (50-85J)" : "ADULT (120-200J)";
     modePill.className = "zoll-mode-pill" + (state.aedChildMode ? " child" : "");
@@ -489,7 +483,7 @@
       mainText = "DON'T TOUCH PATIENT. ANALYZING";
       mainCls = "zoll-prompt-main warn";
       subText = hintsOn
-        ? (state.standClearAdvised ? "Stand Clear confirmed — tap Analyze Rhythm" : "Tap 'Advise Stand Clear', then 'Analyze Rhythm'")
+        ? (state.standClearAdvised ? "Stand Clear confirmed — tap Analyze Rhythm" : "Call 'Don\'t touch the patient, stand clear!' in Talk & Radio first")
         : "";
     }
 
@@ -522,6 +516,7 @@
     } else {
       OFA.addMessage("Observation", "ZOLL AED 3 powered OFF ('UNIT POWERING OFF').", "observation");
     }
+    OFA.updateGameHeader();
     OFA.saveSession();
     renderAedConsole();
   }
@@ -538,19 +533,6 @@
     } else {
       OFA.addMessage("Observation", "ZOLL AED 3 switched back to ADULT MODE (120–200 J).", "observation");
     }
-    OFA.saveSession();
-    renderAedConsole();
-  }
-
-  function handleStandClear() {
-    const state = OFA.state;
-    if (!state) return;
-    state.standClearAdvised = true;
-    OFA.addMessage("You", "Don't touch the patient, stand clear!", "user");
-    OFA.addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
-    OFA.advanceTurnEvents("advise_stand_clear");
-    OFA.updateGameHeader();
-    OFA.renderHints();
     OFA.saveSession();
     renderAedConsole();
   }

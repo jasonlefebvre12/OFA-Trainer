@@ -445,6 +445,9 @@
       $("gameFullscreenBtn").addEventListener("click", toggleFullscreen);
       $("backToMenuBtn").addEventListener("click", returnToMenu);
       $("endScenarioBtn").addEventListener("click", () => OFA.openDebrief());
+      if ($("pillAedQuick")) $("pillAedQuick").addEventListener("click", () => {
+        if (typeof OFA.openAedConsole === "function") OFA.openAedConsole();
+      });
 
       $("openRefBtn").addEventListener("click", () => OFA.openRefModal("sds"));
       $("closeRefBtn").addEventListener("click", () => $("refModal").classList.add("hidden"));
