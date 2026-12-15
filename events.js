@@ -128,24 +128,74 @@
     if (state.difficulty === "hard" && !(sc.isCardiacArrest || state.dynamicArrest) && state.contactTurns % 2 === 0) {
       const lv = state.liveVitals;
       const tr = sc.vitals.trend || { hrDelta: 0, spo2Delta: 0, rrDelta: 0 };
-      const o2On = state.o2Flow !== "Off" && state.o2Device !== "none";
-      const bleedUncontrolled = sc.bleedType !== "none" && !f.bleedControlled;
+      const o2Lpm = state.o2Flow && state.o2Flow !== "Off" ? (parseFloat(state.o2Flow) || 0) : 0;
+      const o2On = o2Lpm > 0 && state.o2Device !== "none";
+      const isOpenChest = sc.id === "s17_open_pneumo";
+      const chestOpenUnfixed = isOpenChest && !f.chestWoundCovered;
+      const bleedUncontrolled = sc.bleedType !== "none" && !f.bleedControlled && !f.chestWoundCovered && !f.impaledStabilized;
 
       let prevHr = lv.hr;
       let prevSpo2 = lv.spo2;
 
-      if (bleedUncontrolled) {
-        lv.hr = Math.min(165, lv.hr + Math.max(4, tr.hrDelta));
-        lv.spo2 = Math.max(76, lv.spo2 - 2);
+      if (bleedUncontrolled && !isOpenChest) {
+        // Uncontrolled hemorrhage worsens shock, though O2 still partially buffers SpO2
+        lv.hr = Math.min(165, lv.hr + Math.max(3, tr.hrDelta));
+        lv.spo2 = o2On ? Math.min(95, lv.spo2 + (o2Lpm >= 15 ? 1 : 0)) : Math.max(76, lv.spo2 - 2);
         lv.rr = Math.min(36, lv.rr + 1);
-        addMessage("Observation", "Skin looks noticeably paler and cooler; patient appears increasingly restless as bleeding/shock progresses.", "observation");
-      } else if (!o2On && lv.spo2 < 95) {
+        if (!state.shockObsShown || (state.contactTurns - state.shockObsShown >= 8)) {
+          state.shockObsShown = state.contactTurns;
+          addMessage("Observation", "Skin looks noticeably paler and cooler; patient appears increasingly restless.", "observation");
+        }
+      } else if (o2On) {
+        // Tiered O2 response: 1-5 LPM (mild), 6-10 LPM (moderate), 12-15 LPM (strong)
+        let spo2Gain = 1;
+        let spo2Cap = 94;
+        let hrDrop = 1;
+        let rrDrop = 1;
+
+        if (sc.isCopd) {
+          if (o2Lpm <= 5) {
+            spo2Gain = 2; spo2Cap = 93; hrDrop = 2; rrDrop = 1;
+          } else {
+            spo2Gain = 1; spo2Cap = 95; hrDrop = 0; rrDrop = 0;
+          }
+        } else if (o2Lpm >= 15) {
+          spo2Gain = 3; spo2Cap = 99; hrDrop = 3; rrDrop = 2;
+        } else if (o2Lpm >= 10) {
+          spo2Gain = 2; spo2Cap = 96; hrDrop = 2; rrDrop = 1;
+        } else if (o2Lpm >= 6) {
+          spo2Gain = 1; spo2Cap = 95; hrDrop = 1; rrDrop = 1;
+        }
+
+        // Open chest wound limits max recovery until properly covered/vented
+        if (chestOpenUnfixed) {
+          spo2Cap = Math.min(spo2Cap, o2Lpm >= 15 ? 93 : 91);
+          spo2Gain = Math.min(spo2Gain, o2Lpm >= 15 ? 2 : 1);
+          hrDrop = Math.min(hrDrop, 1);
+          rrDrop = 0;
+        } else if (isOpenChest && f.chestWoundCovered) {
+          spo2Gain += 1;
+          rrDrop += 1;
+        }
+
+        if (f.blanketApplied) hrDrop += 2;
+
+        const canImprove = (lv.spo2 < spo2Cap) || (lv.hr > 82) || (lv.rr > 18);
+        if (lv.spo2 < spo2Cap) lv.spo2 = Math.min(spo2Cap, lv.spo2 + spo2Gain);
+        if (lv.hr > 78 && hrDrop > 0) lv.hr = Math.max(78, lv.hr - hrDrop);
+        if (lv.rr > 16 && rrDrop > 0) lv.rr = Math.max(16, lv.rr - rrDrop);
+
+        if (canImprove && !chestOpenUnfixed && !state.stabilizedObsShown) {
+          state.stabilizedObsShown = true;
+          addMessage("Observation", "Breathing appears less labored and the patient's colour and restlessness begin to settle.", "observation");
+        }
+      } else if (!o2On && (lv.spo2 < 95 || chestOpenUnfixed)) {
         lv.spo2 = Math.max(76, lv.spo2 + (tr.spo2Delta || -2));
         lv.hr = Math.min(155, lv.hr + Math.max(2, tr.hrDelta));
-        addMessage("Observation", "Breathing looks more labored and lips appear slightly duskier without supplemental oxygen.", "observation");
-      } else if (o2On && lv.spo2 < 98) {
-        lv.spo2 = Math.min(99, lv.spo2 + 2);
-        lv.hr = Math.max(78, lv.hr - 2);
+        if (!state.hypoxiaObsShown || (state.contactTurns - state.hypoxiaObsShown >= 8)) {
+          state.hypoxiaObsShown = state.contactTurns;
+          addMessage("Observation", "Breathing looks more labored and lips appear slightly duskier.", "observation");
+        }
       }
 
       if (state.vomitingActive) {

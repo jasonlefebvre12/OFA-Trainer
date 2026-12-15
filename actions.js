@@ -884,7 +884,15 @@
         } else {
           f.chestWoundCovered = true;
           f.woundDressed = true;
-          addMessage("Observation", "You cover the open chest wound with the sterile gauze dressing, leaving one side unsealed so air can escape.", "observation");
+          if (sc.bleedType !== "arterial" && sc.bleedType !== "crush") f.bleedControlled = true;
+          if (sc.id === "s17_open_pneumo") {
+            state.liveVitals.spo2 = Math.min(98, state.liveVitals.spo2 + 3);
+            state.liveVitals.rr = Math.max(16, state.liveVitals.rr - 3);
+            state.liveVitals.hr = Math.max(78, state.liveVitals.hr - 5);
+            state.liveVitals.spo2Trend = "up";
+            state.liveVitals.hrTrend = "down";
+          }
+          addMessage("Observation", "You cover the open chest wound with the sterile gauze dressing, leaving one side unsealed so air can escape. Breathing eases noticeably.", "observation");
         }
         break;
       case "stabilize_impaled":
@@ -893,6 +901,7 @@
         } else {
           f.impaledStabilized = true;
           f.woundDressed = true;
+          if (sc.bleedType !== "arterial" && sc.bleedType !== "crush") f.bleedControlled = true;
           addMessage("Observation", "You leave the impaled object in place, pack bulky dressings around its base to prevent movement, and secure them without pressing on the object.", "observation");
         }
         break;
@@ -1554,6 +1563,12 @@
         state.liveVitals.rr = Math.max(8, state.liveVitals.rr - 4);
         addMessage("Observation", "Oxygen flowing at " + label + " — the patient's breathing rate slows noticeably and becomes shallower.", "emergency", true);
       } else {
+        if (!sc.isCopd && state.liveVitals.spo2 < 96) {
+          const bump = val >= 15 ? 3 : (val >= 10 ? 2 : 1);
+          const cap = (sc.id === "s17_open_pneumo" && !state.flags.chestWoundCovered) ? (val >= 15 ? 93 : 91) : 98;
+          state.liveVitals.spo2 = Math.min(cap, state.liveVitals.spo2 + bump);
+          state.liveVitals.spo2Trend = "up";
+        }
         addMessage("Observation", "Oxygen flowing at " + label + " through " + state.o2Device.toUpperCase() + ".", "observation");
       }
     }
@@ -1764,13 +1779,22 @@
         } else {
           f.chestWoundCovered = true;
           f.woundDressed = true;
-          OFA.addMessage("Observation", item.name + " applied over the open chest wound on " + loc + ", leaving one side unsealed (vented) so trapped air can escape.", "observation");
+          if (sc.bleedType !== "arterial" && sc.bleedType !== "crush") f.bleedControlled = true;
+          if (sc.id === "s17_open_pneumo") {
+            state.liveVitals.spo2 = Math.min(98, state.liveVitals.spo2 + 3);
+            state.liveVitals.rr = Math.max(16, state.liveVitals.rr - 3);
+            state.liveVitals.hr = Math.max(78, state.liveVitals.hr - 5);
+            state.liveVitals.spo2Trend = "up";
+            state.liveVitals.hrTrend = "down";
+          }
+          OFA.addMessage("Observation", item.name + " applied over the open chest wound on " + loc + ", leaving one side unsealed (vented) so trapped air can escape. Breathing eases noticeably.", "observation");
           trackedId = "cover_chest_wound";
         }
         break;
       case "pack_impaled":
         f.impaledStabilized = true;
         f.woundDressed = true;
+        if (sc.bleedType !== "arterial" && sc.bleedType !== "crush") f.bleedControlled = true;
         OFA.addMessage("Observation", item.name + " packed snugly around the base of the impaled object on " + loc + " to prevent movement without pressing on the object.", "observation");
         trackedId = "stabilize_impaled";
         break;
