@@ -95,8 +95,12 @@ window.COMMAND_CATALOG = [
     "id": "lookup_sds",
     "cat": "Talk & Radio",
     "minLevel": 1,
-    "label": "Can you look up the SDS sheet for suspected chemical or gas?",
+    "label": "Can you check the CANUTEC ERG guide for suspected chemical or gas?",
     "aliases": [
+      "erg",
+      "canutec",
+      "emergency response guidebook",
+      "orange book",
       "sds",
       "sds sheet",
       "msds",

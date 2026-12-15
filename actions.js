@@ -136,15 +136,15 @@
       case "lookup_sds":
         if (talkTarget === "patient") {
           if (sc.locType === "unconscious_pain" || sc.locType === "unresponsive_arrest") {
-            addMessage("Observation", "No response from the patient — ask the LPO to pull the SDS sheet.", "observation");
+            addMessage("Observation", "No response from the patient — ask the LPO to check the CANUTEC ERG.", "observation");
           } else if (sc.locType === "semi") {
-            addMessage("Patient", "\"S-D... wha'...? Can't... read nuthin'...\"", "patient");
+            addMessage("Patient", "\"E-R... wha'...? Can't... read nuthin'...\"", "patient");
           } else {
-            addMessage("Patient", "\"Sure, let me just pull out my laptop while I'm sitting here hurt — ask the LPO!\"", "patient");
+            addMessage("Patient", "\"Sure, let me just flip through the orange book while I'm sitting here hurt — ask the LPO!\"", "patient");
           }
         } else {
           f.sdsChecked = true;
-          addMessage("LPO / SDS",
+          addMessage("LPO / CANUTEC ERG",
             "Product: " + sc.sds.productName + " (" + sc.sds.unNumber + ")" +
             "\nHazards: " + sc.sds.hazards +
             "\nPPE: " + sc.sds.ppeRequired +
@@ -1120,7 +1120,7 @@
         break;
       case "handover_ems":
         f.handoverDone = true;
-        addMessage("Dispatch", "Paramedics receive your handover report (MOI, LOC, vitals, interventions, SDS/gas exposure) and assume care.", "dispatch");
+        addMessage("Dispatch", "Paramedics receive your handover report (MOI, LOC, vitals, interventions, ERG/gas exposure) and assume care.", "dispatch");
         openDebrief();
         break;
     }

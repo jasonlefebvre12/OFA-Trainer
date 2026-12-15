@@ -651,7 +651,7 @@
     if (tab === "sds") {
       body.innerHTML =
         '<div class="debrief-section">' +
-        '<h4>Active Scene SDS Sheet</h4>' +
+        '<h4>CANUTEC ERG — Active Scene Guide</h4>' +
         '<p><strong>Product:</strong> ' + escapeHtml(sc.sds.productName) + ' (' + escapeHtml(sc.sds.unNumber) + ')</p>' +
         '<p><strong>Hazards:</strong> ' + escapeHtml(sc.sds.hazards) + '</p>' +
         '<p><strong>Required PPE:</strong> ' + escapeHtml(sc.sds.ppeRequired) + '</p>' +

@@ -64,40 +64,47 @@
       screen: "game",
       selector: "#openKitBtn",
       title: "9. First Aid Kit (OFA 3)",
-      text: "Tap Kit to grab oxygen masks, pulse ox, ZOLL AED 3, OPA, suction, dressings, tourniquets, splints, collar, glucose, naloxone, EpiPen, and blankets."
+      text: "Tap Kit to open your OFA 3 trauma kit — oxygen masks, pulse ox, ZOLL AED 3, OPA, suction, dressings, shears, tourniquets, splints, collar, meds, and blankets."
+    },
+    {
+      screen: "game",
+      modal: "kit",
+      selector: "#kitDrawer .drawer-sheet",
+      title: "10. Inside the Kit",
+      text: "Items are grouped by use (Oxygen & Airway, Bleeding & Wound Care, Splinting & Spinal, Meds, Blankets). Selecting dressings, shears, tourniquets, or splints opens the Body Map so you choose where to apply them."
     },
     {
       screen: "game",
       selector: "#commandInput",
-      title: "10. Quick Search Bar",
-      text: "Know what you want? Type any action or kit item (like \"rbs\", \"direct pressure\", \"nrb\", or \"o2\") and tap Go to fire it fast without scrolling menus."
+      title: "11. Quick Search Bar",
+      text: "Know what you want? Type any action or kit item (like \"rbs\", \"direct pressure\", \"nrb\", or \"erg\") and tap Go to fire it fast without scrolling menus."
     },
     {
       screen: "game",
-      selector: ".header-right-btns",
-      title: "11. Ref & Debrief",
-      text: "Tap Ref anytime for Mine Gases & Scene SDS sheets. When finished (or after EMS handover), tap Debrief for your scored checklist and clinical notes."
+      selector: "#gameScreen .header-right-btns",
+      title: "12. ERG & Debrief",
+      text: "Tap ERG anytime to check the CANUTEC Emergency Response Guidebook & Mine Gases. When finished (or after EMS handover), tap Debrief for your scored checklist and clinical notes."
     },
     {
       screen: "game",
       modal: "o2",
-      selector: ".o2-dial-card",
-      title: "12. Oxygen Regulator Dial",
+      selector: "#o2DialModal > div, .o2-dial-card, .o2-card",
+      title: "13. Oxygen Regulator Dial",
       text: "Use Actions → Devices → Set Oxygen Flow to spin the regulator dial from Off up to 15 LPM. Remember to attach a mask or nasal cannula from the Kit so O2 reaches the patient."
     },
     {
       screen: "game",
       modal: "aed",
       selector: ".zoll-card",
-      title: "13. ZOLL AED 3 Console",
-      text: "Power on the AED, cut coveralls with Trauma Shears before applying pads (otherwise it prompts CHECK PADS), call Stand Clear, Analyze Rhythm, and press the flashing ⚡ Shock button when advised."
+      title: "14. ZOLL AED 3 Console",
+      text: "Power on the AED, follow the screen prompts, call Stand Clear before analyzing or shocking, and press the flashing ⚡ Shock button when advised."
     },
     {
       screen: "game",
       modal: "body",
       selector: ".bp-card",
-      title: "14. Updating Body Map (Red X)",
-      text: "Starts clean with no spoilers. As you find injuries on RBS, Head-to-Toe, or Inspect, a Red X appears on the Front/Back map. Used for Inspect, Direct Pressure, Bandages, Tourniquets, Shears, and Splints."
+      title: "15. Updating Body Map (Red X)",
+      text: "Starts clean with no spoilers. As you find injuries on RBS, Head-to-Toe, or Inspect, a Red X appears on the Front/Back map so you can target bandages, shears, tourniquets, and splints."
     }
   ];
 
@@ -139,11 +146,11 @@
         transition: top 0.22s ease, bottom 0.22s ease;
       }
       .ht-card.pos-bottom {
-        bottom: max(16px, env(safe-area-inset-bottom));
+        bottom: max(14px, env(safe-area-inset-bottom));
         top: auto;
       }
       .ht-card.pos-top {
-        top: max(16px, env(safe-area-inset-top));
+        top: max(14px, env(safe-area-inset-top));
         bottom: auto;
       }
       .ht-top-bar {
@@ -243,7 +250,7 @@
       <div id="htRing" class="ht-ring"></div>
       <div id="htCard" class="ht-card pos-bottom" role="dialog" aria-modal="true">
         <div class="ht-top-bar">
-          <span id="htBadge" class="ht-badge">Step 1 of 14</span>
+          <span id="htBadge" class="ht-badge">Step 1 of 15</span>
           <button id="htSkipBtn" class="ht-skip" type="button">Close &times;</button>
         </div>
         <h3 id="htTitle" class="ht-title"></h3>
@@ -328,7 +335,19 @@
     };
   }
 
-  function positionSpotlight(targetEl) {
+  function resolveTarget(step) {
+    let target = document.querySelector(step.selector);
+    if (!target && step.modal) {
+      target = document.querySelector(".modal-backdrop:not(.hidden) > div");
+    }
+    if (target && step.expandParent) {
+      const parent = target.closest(step.expandParent);
+      if (parent) target = parent;
+    }
+    return target;
+  }
+
+  function positionSpotlight(targetEl, step) {
     const topEl = document.getElementById("htTop");
     const botEl = document.getElementById("htBottom");
     const leftEl = document.getElementById("htLeft");
@@ -370,9 +389,11 @@
     ringEl.style.width = w + "px";
     ringEl.style.height = h + "px";
 
-    // Place card on opposite half of screen so it never covers the highlighted element
+    // Place card on opposite half of screen; for Kit drawer (bottom sheet), put card at top
     const centerY = (top + bottom) / 2;
-    if (centerY > vh * 0.52) {
+    if (step && step.modal === "kit") {
+      cardEl.className = "ht-card pos-top";
+    } else if (centerY > vh * 0.52) {
       cardEl.className = "ht-card pos-top";
     } else {
       cardEl.className = "ht-card pos-bottom";
@@ -398,7 +419,9 @@
       if (typeof OFA.updateGameHeader === "function") OFA.updateGameHeader();
     }
 
-    if (step.modal === "o2" && typeof OFA.openO2Dial === "function") {
+    if (step.modal === "kit" && typeof OFA.openKitDrawer === "function") {
+      OFA.openKitDrawer();
+    } else if (step.modal === "o2" && typeof OFA.openO2Dial === "function") {
       OFA.openO2Dial();
     } else if (step.modal === "aed" && typeof OFA.openAedConsole === "function") {
       OFA.openAedConsole();
@@ -411,7 +434,6 @@
       });
     }
 
-    // Update card text
     document.getElementById("htBadge").textContent = "Step " + (stepIdx + 1) + " of " + STEPS.length;
     document.getElementById("htTitle").textContent = step.title;
     document.getElementById("htText").textContent = step.text;
@@ -422,16 +444,12 @@
     dotsEl.innerHTML = STEPS.map((_, i) => '<span class="ht-dot' + (i === stepIdx ? " active" : "") + '"></span>').join("");
 
     setTimeout(() => {
-      let target = document.querySelector(step.selector);
-      if (target && step.expandParent) {
-        const parent = target.closest(step.expandParent);
-        if (parent) target = parent;
-      }
+      const target = resolveTarget(step);
       if (target && typeof target.scrollIntoView === "function" && !step.modal) {
         target.scrollIntoView({ block: "center", behavior: "instant" });
       }
-      setTimeout(() => positionSpotlight(target), 60);
-    }, 60);
+      setTimeout(() => positionSpotlight(target, step), 70);
+    }, 70);
   }
 
   function openHowTo() {
@@ -447,12 +465,7 @@
     resizeHandler = () => {
       if (!active) return;
       const step = STEPS[stepIdx];
-      let target = document.querySelector(step.selector);
-      if (target && step.expandParent) {
-        const parent = target.closest(step.expandParent);
-        if (parent) target = parent;
-      }
-      positionSpotlight(target);
+      positionSpotlight(resolveTarget(step), step);
     };
     window.addEventListener("resize", resizeHandler);
     showStep();
