@@ -78,7 +78,7 @@
             if (ev.spo2) state.liveVitals.spo2 = ev.spo2;
             if (ev.skin) state.liveVitals.skin = ev.skin;
           }
-          const maskWarn = (ev.type === "vomit" && ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) ? " Vomit is filling the oxygen mask — remove it from the Kit to clear the airway!" : "";
+          const maskWarn = (ev.type === "vomit" && ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) ? " Vomit is filling the oxygen mask." : "";
           addMessage("Observation", ev.message + maskWarn, "emergency", true);
         }
       });
@@ -433,27 +433,27 @@
       state.turnedSideForVomit = false;
       const hasMask = ["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device);
       const warmNote = sc.id === "s25_hypothermia" ? "As the patient begins warming up under the blanket, they " : "The patient ";
-      addMessage("Observation", warmNote + "suddenly gags and begins vomiting." + (hasMask ? " Vomit is filling the oxygen mask! Remove the mask immediately and clear the airway!" : " Liquid emesis is pooling in the mouth with loud gurgling respirations."), "emergency", true);
+      addMessage("Observation", warmNote + "suddenly gags and begins vomiting." + (hasMask ? " Vomit is filling the oxygen mask." : " Liquid emesis is pooling in the mouth with loud gurgling respirations."), "emergency", true);
     } else if (pick === "rebleed") {
       f.bleedControlled = false;
-      addMessage("Observation", "Fresh blood suddenly soaks through the dressing! Reapply firm direct pressure with a fresh pad or escalate to a tourniquet if needed.", "emergency", true);
+      addMessage("Observation", "Fresh blood suddenly soaks through the dressing!", "emergency", true);
     } else if (pick === "mask_off") {
       state.o2Device = "none";
-      addMessage("Patient", "Patient suddenly panics and pulls the Non-Rebreather mask off their face: \"I can't breathe with that thing strapped on me!\" Calm/explain O2 or switch to a Nasal Cannula.", "emergency", true);
+      addMessage("Patient", "Patient suddenly panics and pulls the Non-Rebreather mask off their face: \"I can't breathe with that thing strapped on me!\"", "emergency", true);
     } else if (pick === "opa_gag") {
       state.vomitTriggered = true;
       state.vomitingActive = true;
-      addMessage("Observation", "Patient's gag reflex returns — they start gagging violently on the OPA! Remove the OPA from the Kit immediately and protect the airway.", "emergency", true);
+      addMessage("Observation", "Patient's gag reflex returns — they start gagging violently on the OPA!", "emergency", true);
     } else if (pick === "gas_alarm") {
-      addMessage("Gas Monitor", "ALARM! Your personal 5-gas monitor chirps loudly as a fresh pocket of gas drifts through the area — check your 5-gas monitor readings under Devices and verify PPE/extraction!", "emergency", true);
+      addMessage("Gas Monitor", "ALARM! Your personal 5-gas monitor begins chirping loudly as a fresh pocket of gas drifts through the area.", "emergency", true);
     } else if (pick === "seizure") {
       state.seizureTriggered = true;
       state.seizureActive = true;
       state.seizureCleared = false;
-      addMessage("Observation", "The patient suddenly stiffens and begins having a generalized tonic-clonic seizure! Call 'Don't touch the patient, stand clear!' and release all holds.", "emergency", true);
+      addMessage("Observation", "The patient suddenly stiffens and begins having a generalized tonic-clonic seizure!", "emergency", true);
     } else if (pick === "loc_drop") {
       state.liveVitals.spo2 = Math.max(78, state.liveVitals.spo2 - 4);
-      addMessage("Observation", "The patient's eyes roll back and they slump limp with loud snoring respirations! Open the airway immediately (jaw-thrust / head-tilt) or roll into recovery.", "emergency", true);
+      addMessage("Observation", "The patient's eyes roll back and they slump limp with loud snoring respirations!", "emergency", true);
     }
   }
 

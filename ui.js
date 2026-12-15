@@ -295,6 +295,7 @@
         bvmDone: false,
         cprStarted: false,
         aedApplied: false,
+        aedPadsOverClothing: false,
         shockDelivered: false,
         shockWithoutClear: false,
         rescueBreathsGiven: false,

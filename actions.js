@@ -221,7 +221,7 @@
       case "take_cspine":
         if (state.seizureActive) {
           state.seizureRestraintError = true;
-          addMessage("Observation", "Patient is actively seizing! Do NOT hold C-spine or restrain them — call 'Advise stand clear of patient' and let them seize safely.", "emergency", true);
+          addMessage("Observation", "Patient is actively seizing — holding C-spine or restraining them is unsafe while they are convulsing.", "emergency", true);
         } else {
           handleCSpineHandoff(sc, "you", "cspine", "Observation", "You take manual inline C-spine stabilization of the patient's head and neck.", "observation");
         }
@@ -356,7 +356,7 @@
           addMessage("Observation", "Patient positioned smoothly onto their side" + (f.cSpineHeld ? " with inline C-spine control." : "."), "observation");
         }
         if ((sc.id === "s18_impaled_abdomen" || (sc.moiClue && sc.moiClue.toLowerCase().includes("impaled"))) && !f.impaledSupported && !f.impaledStabilized) {
-          addMessage("Observation", "Caution: Patient was rolled without supporting or packing the impaled object — the object shifted slightly! Use 'Support impaled object' (Move & Position) before moving.", "emergency", true);
+          addMessage("Observation", "Patient was rolled without the impaled object supported or packed — the object shifted slightly.", "emergency", true);
         }
         checkCSpineRoll(sc);
         state.position = "side";
@@ -478,9 +478,9 @@
       case "clear_airway":
         if (state.vomitingActive) {
           if (["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) {
-            addMessage("Observation", "The oxygen mask is still strapped over the patient's face and filling with emesis — remove the mask from the Kit first so you can clear the airway!", "emergency", true);
+            addMessage("Observation", "The oxygen mask is still strapped over the patient's face and filling with emesis, blocking access to the mouth.", "emergency", true);
           } else if (f.packaged && !f.boardTiltedForVomit) {
-            addMessage("Observation", "Patient is strapped supine on the board — fluid continues pooling in the throat! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
+            addMessage("Observation", "Patient is strapped supine on the board — fluid continues pooling in the back of the throat.", "emergency", true);
           } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Fluid continues to pool in the back of the throat while the patient is supine.", "emergency", true);
           } else {
@@ -542,7 +542,7 @@
             state.liveVitals.hr = 76;
             state.liveVitals.rr = 10;
             state.liveVitals.spo2 = 91;
-            addMessage("Observation", "Round " + state.cprRounds + ": During compressions, the patient groans softly and takes a spontaneous breath! Pause compressions — check carotid pulse and breathing, maintain airway/O2, and prepare for rapid transport.", "observation");
+            addMessage("Observation", "Round " + state.cprRounds + ": During compressions, the patient groans softly and takes a spontaneous breath.", "observation");
           } else if (f.aedApplied && state.aedPhase === "cpr") {
             state.aedPhase = "awaiting_clear_analyze";
             addMessage("Team", "Round " + state.cprRounds + ": 30 high-quality chest compressions delivered (100–120/min, 5–6 cm depth, full chest recoil). After 2 minutes of CPR, AED prompts: 'Don't touch patient. Analyzing.'", "team");
@@ -608,7 +608,7 @@
           f.cSpinePassedOff = false;
           f.cSpineHolder = "";
           f.cSpineGrip = "";
-          addMessage("Team", "You call out: 'Stand clear!' Everyone releases the patient (including C-spine), clears hard objects away, and lets them seize safely. After ~60 seconds, convulsions stop and the patient is post-ictal — reassess ABCs and protect the airway.", "team");
+          addMessage("Team", "You call out: 'Stand clear!' Everyone releases the patient (including C-spine), clears hard objects away, and lets them seize safely. After ~60 seconds, convulsions stop and the patient lies limp and post-ictal.", "team");
         } else {
           addMessage("Team", "You call out: 'I'm clear, you're clear, everyone stand clear — do not touch the patient!' Team steps back.", "team");
         }
@@ -779,26 +779,28 @@
         } else if (state.position !== "supine") {
           addMessage("Observation", "Chest is not fully accessible for AED pad placement while patient is " + state.position + ".", "observation");
         } else if (!f.exposed) {
-          addMessage("Observation", "Clothing is still covering the chest — defibrillation pads cannot be applied over coveralls/shirt.", "observation");
-          addClinicalCue("ZOLL AED 3 prompt: 'CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST.' Use Trauma Shears (Cut) from the Kit before applying AED pads.");
+          f.aedPadsOverClothing = true;
+          addMessage("Observation", "AED pads placed over the coveralls — the pads fail to make proper contact." + (state.aedPoweredOn ? " ZOLL AED 3: 'CHECK PADS.'" : ""), "observation");
         } else {
+          f.aedPadsOverClothing = false;
           f.aedApplied = true;
           state.standClearAdvised = false;
           if (sc.isCardiacArrest || state.dynamicArrest) {
             state.aedPhase = "awaiting_clear_analyze";
-            addMessage("Team", "AED pads applied to the bare, dry chest." + (state.aedPoweredOn ? " ZOLL AED 3: 'DON'T TOUCH PATIENT. ANALYZING.'" : " Open the AED in the Kit to power on and analyze."), "team");
+            addMessage("Team", "AED pads applied to the bare, dry chest." + (state.aedPoweredOn ? " ZOLL AED 3: 'DON'T TOUCH PATIENT. ANALYZING.'" : ""), "team");
           } else {
             addMessage("Team", "AED pads applied to the bare chest." + (state.aedPoweredOn ? " ZOLL AED 3: 'NO SHOCK ADVISED.'" : ""), "team");
           }
         }
         break;
       case "remove_aed_pads":
-        if (!f.aedApplied) {
+        if (!f.aedApplied && !f.aedPadsOverClothing) {
           addMessage("Observation", "No AED pads are currently applied.", "observation");
         } else {
           f.aedApplied = false;
+          f.aedPadsOverClothing = false;
           state.aedPhase = "off";
-          addMessage("Observation", "AED pads removed from the patient's chest.", "observation");
+          addMessage("Observation", "AED pads removed.", "observation");
         }
         break;
       case "adjust_pulse_ox":
@@ -1272,12 +1274,12 @@
       case "kit_opa_insert":
         if (state.seizureActive) {
           state.seizureRestraintError = true;
-          addMessage("Observation", "Patient is actively seizing! NEVER force an OPA or anything into the mouth during a seizure — call 'Advise stand clear of patient' and wait until convulsions stop.", "emergency", true);
+          addMessage("Observation", "Patient is actively seizing — teeth are clenched and an oral airway cannot be safely inserted.", "emergency", true);
         } else if (sc.locType === "conscious" || sc.locType === "semi") {
           state.vomitTriggered = true;
           state.vomitingActive = true;
           state.turnedSideForVomit = false;
-          addMessage("Observation", "Patient gags violently on the OPA and begins vomiting! Oral airways are contraindicated with an intact gag reflex — manage the airway immediately!", "emergency", true);
+          addMessage("Observation", "Patient gags violently on the OPA and begins vomiting!", "emergency", true);
         } else if (state.position === "prone") {
           addMessage("Observation", "Roll patient supine before inserting an oral airway (OPA).", "observation");
         } else {
@@ -1297,9 +1299,9 @@
       case "kit_suction_use":
         if (state.vomitingActive) {
           if (["nrb", "rebreather", "pocket", "bvm"].includes(state.o2Device)) {
-            addMessage("Observation", "The oxygen mask is still strapped over the patient's mouth — remove the mask from the Kit first before suctioning!", "emergency", true);
+            addMessage("Observation", "The oxygen mask is still strapped over the patient's mouth, blocking suction access.", "emergency", true);
           } else if (f.packaged && !f.boardTiltedForVomit) {
-            addMessage("Observation", "Patient is strapped supine on the board — suction alone cannot stop pooling! Tilt/roll the packaged board as a unit onto its side first.", "emergency", true);
+            addMessage("Observation", "Patient is strapped supine on the board — fluid continues pooling in the throat faster than suction can clear it.", "emergency", true);
           } else if (!state.turnedSideForVomit && state.position !== "side") {
             addMessage("Observation", "Suction clears some fluid, but emesis continues pooling in the throat while supine.", "emergency", true);
           } else {
@@ -1398,7 +1400,7 @@
             state.vomitTriggered = true;
             state.vomitingActive = true;
             state.turnedSideForVomit = false;
-            addMessage("Observation", "Patient is unresponsive — thick oral glucose pools in the back of the throat, causing loud gurgling and airway obstruction! Roll onto side and clear/suction immediately.", "emergency", true);
+            addMessage("Observation", "Patient is unresponsive — thick oral glucose pools in the back of the throat, causing loud gurgling and airway obstruction!", "emergency", true);
           }
         } else {
           f.glucoseGiven = true;
@@ -1535,7 +1537,7 @@
       addMessage("You", "Set oxygen flow: Off (0 LPM)", "user");
       state.o2Flow = "Off";
       if (sc.isCopd && wasOn) {
-        addMessage("Observation", "Oxygen regulator set to Off (0 LPM) — CAUTION: Never stop oxygen therapy abruptly on a COPD patient once started; reduce/taper the flow rate instead.", "emergency", true);
+        addMessage("Observation", "Oxygen regulator set to Off (0 LPM). The patient appears increasingly short of breath.", "emergency", true);
       } else {
         addMessage("Observation", "Oxygen regulator flow set to Off (0 LPM).", "observation");
       }
@@ -1550,7 +1552,7 @@
         addMessage("Observation", "Oxygen set to " + label + " — note: Nasal Cannula maximum recommended flow is 5 LPM (higher flows cause drying/nosebleeds; switch to a mask).", "observation");
       } else if (sc.isCopd && val >= 10) {
         state.liveVitals.rr = Math.max(8, state.liveVitals.rr - 4);
-        addMessage("Observation", "Oxygen flowing at " + label + " — CAUTION: Patient has severe COPD and their breathing rate slows noticeably to " + state.liveVitals.rr + "/min. Monitor closely and reduce flow rate (do NOT shut O2 off).", "emergency", true);
+        addMessage("Observation", "Oxygen flowing at " + label + " — the patient's breathing rate slows noticeably and becomes shallower.", "emergency", true);
       } else {
         addMessage("Observation", "Oxygen flowing at " + label + " through " + state.o2Device.toUpperCase() + ".", "observation");
       }

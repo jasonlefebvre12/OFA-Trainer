@@ -446,13 +446,9 @@
 
     if (!padsOn) {
       topLeft.textContent = "UNIT OK";
-      mainText = (hintsOn && !f.exposed)
-        ? "CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST"
-        : (hintsOn ? "ATTACH PADS TO PATIENT'S BARE CHEST" : "CHECK PADS");
+      mainText = f.aedPadsOverClothing ? "CHECK PADS" : "ATTACH PADS TO PATIENT'S BARE CHEST";
       mainCls = "zoll-prompt-main warn";
-      subText = hintsOn
-        ? (!f.exposed ? "Use Trauma Shears (Cut) in Kit, then Apply AED Pads in Actions -> Devices" : "Apply AED Pads in Actions -> Devices")
-        : "";
+      subText = "";
     } else if (state.roscAchieved) {
       topLeft.textContent = "MONITORING";
       ecgKind = "nsr";
@@ -570,9 +566,7 @@
       return;
     }
     if (!f.aedApplied) {
-      const msg = state.hintsEnabled
-        ? (!f.exposed ? "CUT OR TEAR CLOTHING TO EXPOSE PATIENT'S BARE CHEST" : "ATTACH PADS TO PATIENT'S BARE CHEST")
-        : "CHECK PADS";
+      const msg = f.aedPadsOverClothing ? "CHECK PADS" : "ATTACH PADS TO PATIENT'S BARE CHEST";
       renderAedConsole(msg, "warn");
       OFA.addMessage("Observation", "ZOLL AED 3: '" + msg + ".'", "observation");
       return;
@@ -583,7 +577,7 @@
       return;
     }
     if (!state.standClearAdvised) {
-      OFA.addMessage("Observation", "ZOLL AED 3: 'ANALYSIS HALTED, KEEP PATIENT STILL.' Advise everyone to stand clear before analyzing!", "emergency", true);
+      OFA.addMessage("Observation", "ZOLL AED 3: 'ANALYSIS HALTED, KEEP PATIENT STILL.'", "emergency", true);
       renderAedConsole("ANALYSIS HALTED, KEEP PATIENT STILL", "danger");
       return;
     }
@@ -634,7 +628,7 @@
       f.shockWithoutClear = true;
       state.aedShocksDelivered = (state.aedShocksDelivered || 0) + 1;
       state.aedPhase = "cpr";
-      OFA.addMessage("Observation", "Shock (" + energyJ + " J) delivered WITHOUT advising everyone to stand clear! Always call 'Stand Clear' before pressing the flashing shock button. ZOLL AED 3: 'SHOCK DELIVERED. START CPR.'", "emergency", true);
+      OFA.addMessage("Observation", "Shock (" + energyJ + " J) delivered while a teammate was still touching the patient! ZOLL AED 3: 'SHOCK DELIVERED. START CPR.'", "emergency", true);
     } else {
       f.shockDelivered = true;
       state.standClearAdvised = false;
